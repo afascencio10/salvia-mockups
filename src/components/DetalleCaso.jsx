@@ -6,6 +6,7 @@ import TabDerivaciones from "./detalle/TabDerivaciones";
 import TabBarreras from "./detalle/TabBarreras";
 import TabSeguimientos from "./detalle/TabSeguimientos";
 import TabTimeline from "./detalle/TabTimeline";
+import TabTareasCaso from "./detalle/TabTareasCaso";
 import ModalNuevoSeguimiento from "./ModalNuevoSeguimiento";
 import ModalReasignarSeguimiento from "./ModalReasignarSeguimiento";
 import FormSeguimiento from "./FormSeguimiento";
@@ -17,6 +18,7 @@ const TABS = [
   { id: "derivaciones", label: "Derivaciones",   icono: "↗️" },
   { id: "barreras",     label: "Barreras",       icono: "⚠️" },
   { id: "seguimientos", label: "Seguimientos",   icono: "📞" },
+  { id: "tareas",       label: "Tareas",         icono: "✅" },
   { id: "timeline",     label: "Timeline",       icono: "📋" },
 ];
 
@@ -218,6 +220,7 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera }) {
               onVerDetalle={setSeguimientoEnDetalle}
             />
           )}
+          {tabActiva === "tareas"   && <TabTareasCaso />}
           {tabActiva === "timeline" && <TabTimeline timeline={detalle.timeline} />}
         </div>
       </div>

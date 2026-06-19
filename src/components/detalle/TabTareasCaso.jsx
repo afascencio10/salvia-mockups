@@ -1,0 +1,308 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+function ModalJustificarRemision({ onConfirmar, onCerrar }) {
+  const [justificacion, setJustificacion] = useState("");
+  const [urgencia, setUrgencia] = useState(null); // "alta" | "media"
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+        <h2 className="text-lg font-bold text-gray-900 mb-1">Justificar remisión a Psicosocial</h2>
+        <p className="text-sm text-gray-500 mb-5">
+          La remisión fue devuelta por el equipo psicosocial. Explica por qué el caso requiere atención psicosocial para que sea reconsiderada.
+        </p>
+
+        <div className="bg-red-50 border border-red-100 rounded-xl px-4 py-3 mb-5 text-sm">
+          <p className="font-medium text-red-700 mb-0.5">Motivo de devolución</p>
+          <p className="text-red-600 text-xs">
+            No corresponde al perfil de atención psicosocial según los criterios actuales. Se requiere mayor contexto del caso.
+          </p>
+        </div>
+
+        <div className="space-y-4 mb-6">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-2">Nivel de urgencia</label>
+            <div className="flex gap-2">
+              {[
+                { val: "alta",  label: "Alta — riesgo inminente" },
+                { val: "media", label: "Media — seguimiento activo" },
+              ].map(({ val, label }) => (
+                <button
+                  key={val}
+                  onClick={() => setUrgencia(val)}
+                  className={`flex-1 py-2 text-xs rounded-lg border font-medium transition-colors ${
+                    urgencia === val
+                      ? "bg-violet-600 text-white border-violet-600"
+                      : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Justificación</label>
+            <textarea
+              value={justificacion}
+              onChange={(e) => setJustificacion(e.target.value)}
+              rows={4}
+              placeholder="Describe por qué este caso requiere atención psicosocial: antecedentes, conductas identificadas, riesgo observado en seguimientos…"
+              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white resize-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={onCerrar}
+            className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            disabled={!justificacion.trim() || !urgencia}
+            onClick={() => onConfirmar({ justificacion, urgencia })}
+            className="px-4 py-2 text-sm rounded-lg bg-violet-600 text-white font-medium hover:bg-violet-700 transition-colors disabled:opacity-40"
+          >
+            Enviar justificación
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TareaRemisionRechazada() {
+  const [estado, setEstado]         = useState("Pendiente");
+  const [resultado, setResultado]   = useState(null);
+  const [modalAbierto, setModal]    = useState(false);
+
+  const handleConfirmar = (data) => {
+    setResultado(data);
+    setEstado("Completada");
+    setModal(false);
+  };
+
+  const urgenciaLabel = { alta: "Alta", media: "Media" };
+  const urgenciaBadge = {
+    alta:  "bg-red-100 text-red-700 border-red-200",
+    media: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  };
+
+  return (
+    <>
+      <div className={`border rounded-xl px-4 py-3 shadow-sm flex items-start gap-3 ${
+        estado === "Completada" ? "bg-gray-50 border-gray-200" : "bg-white border-gray-200"
+      }`}>
+        <span className="text-base mt-0.5 flex-shrink-0">🔁</span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <p className="font-medium text-gray-800 text-sm">Justificar remisión rechazada a Psicosocial</p>
+            <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${
+              estado === "Completada"
+                ? "bg-green-100 text-green-700 border-green-200"
+                : "bg-yellow-100 text-yellow-700 border-yellow-200"
+            }`}>
+              {estado}
+            </span>
+            {resultado && (
+              <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${urgenciaBadge[resultado.urgencia]}`}>
+                Urgencia {urgenciaLabel[resultado.urgencia]}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-gray-500 mb-1">
+            La remisión a psicosocial fue devuelta. Se requiere justificación para reconsideración.
+          </p>
+          {resultado ? (
+            <p className="text-xs text-gray-500 italic line-clamp-2">"{resultado.justificacion}"</p>
+          ) : (
+            <p className="text-xs text-gray-400">Agente de Seguimiento</p>
+          )}
+        </div>
+
+        {estado === "Pendiente" && (
+          <button
+            onClick={() => setModal(true)}
+            className="flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors"
+          >
+            Justificar
+          </button>
+        )}
+      </div>
+
+      {modalAbierto && (
+        <ModalJustificarRemision
+          onConfirmar={handleConfirmar}
+          onCerrar={() => setModal(false)}
+        />
+      )}
+    </>
+  );
+}
+
+const estadoTarea = {
+  "Completada": "bg-green-100 text-green-700 border-green-200",
+  "Pendiente":  "bg-yellow-100 text-yellow-700 border-yellow-200",
+  "En proceso": "bg-blue-100 text-blue-700 border-blue-200",
+};
+
+// ── Medidas: Justificar remisión rechazada ─────────────────────────────────
+function ModalJustificarRemisionMedidas({ onConfirmar, onCerrar }) {
+  const [justificacion, setJustificacion] = useState("");
+  const [descartar, setDescartar] = useState(false);
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+        <h2 className="text-lg font-bold text-gray-900 mb-1">Remisión rechazada a Medidas de Emergencia</h2>
+        <p className="text-sm text-gray-500 mb-4">
+          La remisión fue rechazada por el supervisor de medidas. Justifica por qué debe reconsiderarse o descarta la remisión definitivamente.
+        </p>
+        <div className="bg-red-50 border border-red-100 rounded-xl px-4 py-3 mb-5 text-sm">
+          <p className="font-medium text-red-700 mb-0.5">Motivo de rechazo</p>
+          <p className="text-red-600 text-xs">La medida solicitada no corresponde al protocolo del programa. Debe canalizarse por la ruta judicial.</p>
+        </div>
+        <div className="space-y-4 mb-6">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              {descartar ? "Motivo del descarte" : "Justificación para reconsideración"}
+            </label>
+            <textarea value={justificacion} onChange={(e) => setJustificacion(e.target.value)} rows={4}
+              placeholder={descartar ? "Explica por qué se descarta la remisión definitivamente…" : "Explica por qué el caso sí requiere esta medida de emergencia…"}
+              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white resize-none" />
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={descartar} onChange={(e) => setDescartar(e.target.checked)} className="rounded accent-red-600" />
+            <span className="text-xs text-red-700 font-medium">Descartar remisión definitivamente</span>
+          </label>
+        </div>
+        <div className="flex gap-2 justify-end">
+          <button onClick={onCerrar} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">Cancelar</button>
+          <button disabled={!justificacion.trim()} onClick={() => onConfirmar({ justificacion, descartar })}
+            className={`px-4 py-2 text-sm rounded-lg font-medium text-white transition-colors disabled:opacity-40 ${descartar ? "bg-red-600 hover:bg-red-700" : "bg-violet-600 hover:bg-violet-700"}`}>
+            {descartar ? "Descartar remisión" : "Enviar justificación"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TareaRemisionMedidasRechazada() {
+  const [estado, setEstado]       = useState("Pendiente");
+  const [resultado, setResultado] = useState(null);
+  const [modal, setModal]         = useState(false);
+  const handleConfirmar = (data) => { setResultado(data); setEstado("Completada"); setModal(false); };
+  return (
+    <>
+      <div className={`border rounded-xl px-4 py-3 shadow-sm flex items-start gap-3 ${estado === "Completada" ? "bg-gray-50 border-gray-200" : "bg-white border-gray-200"}`}>
+        <span className="text-base mt-0.5 flex-shrink-0">🛡️</span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <p className="font-medium text-gray-800 text-sm">Justificar remisión rechazada a Medidas de Emergencia</p>
+            <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${
+              estado === "Completada" ? "bg-green-100 text-green-700 border-green-200" : "bg-yellow-100 text-yellow-700 border-yellow-200"
+            }`}>{estado}</span>
+            {resultado?.descartar && <span className="text-xs px-2 py-0.5 rounded-full border font-medium bg-red-100 text-red-700 border-red-200">Descartada</span>}
+          </div>
+          <p className="text-xs text-gray-500 mb-1">La remisión a Medidas de Emergencia fue devuelta. Justifica para reconsideración o descarta definitivamente.</p>
+          {resultado?.justificacion && <p className="text-xs text-gray-500 italic line-clamp-2">"{resultado.justificacion}"</p>}
+          <p className="text-xs text-gray-400">Agente de Seguimiento</p>
+        </div>
+        {estado === "Pendiente" && (
+          <button onClick={() => setModal(true)} className="flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors">
+            Gestionar
+          </button>
+        )}
+      </div>
+      {modal && <ModalJustificarRemisionMedidas onConfirmar={handleConfirmar} onCerrar={() => setModal(false)} />}
+    </>
+  );
+}
+
+function TareaAprobarMedidasSupervisor({ onVerDetalle }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm flex items-start gap-3">
+      <span className="text-base mt-0.5 flex-shrink-0">✅</span>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-1 flex-wrap">
+          <p className="font-medium text-gray-800 text-sm">Aprobar medidas de emergencia</p>
+          <span className="text-xs px-2 py-0.5 rounded-full border font-medium bg-yellow-100 text-yellow-700 border-yellow-200">Por Aprobar</span>
+        </div>
+        <p className="text-xs text-gray-500 mb-1">Hay una remisión a Medidas de Emergencia pendiente de revisión y aprobación.</p>
+        <p className="text-xs text-gray-400">Supervisor de Medidas</p>
+      </div>
+      <button onClick={() => onVerDetalle?.("MED-001")}
+        className="flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
+        Revisar
+      </button>
+    </div>
+  );
+}
+
+export default function TabTareasCaso({ tareas = [], onVerDetalleMedida }) {
+  const navigate = useNavigate();
+  const pendientes  = tareas.filter((t) => t.estado !== "Completada");
+  const completadas = tareas.filter((t) => t.estado === "Completada");
+
+  const handleVerDetalleMedida = (medidaId) => {
+    if (onVerDetalleMedida) onVerDetalleMedida(medidaId);
+    else navigate(`/medidas-emergencia/${medidaId}`);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
+          Pendientes <span className="text-yellow-600">({pendientes.length + 3})</span>
+        </p>
+        <div className="space-y-3">
+          <TareaRemisionRechazada />
+          <TareaRemisionMedidasRechazada />
+          <TareaAprobarMedidasSupervisor onVerDetalle={handleVerDetalleMedida} />
+          {pendientes.map((t) => (
+            <div key={t.id} className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm flex items-start gap-3">
+              <span className="text-base mt-0.5 flex-shrink-0">📌</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <p className="font-medium text-gray-800 text-sm">{t.tipo}</p>
+                  <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${estadoTarea[t.estado] ?? estadoTarea["Pendiente"]}`}>
+                    {t.estado}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500">{t.descripcion}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {completadas.length > 0 && (
+        <div>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
+            Completadas <span className="text-green-600">({completadas.length})</span>
+          </p>
+          <div className="space-y-3">
+            {completadas.map((t) => (
+              <div key={t.id} className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 shadow-sm flex items-start gap-3">
+                <span className="text-base mt-0.5 flex-shrink-0">📌</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="font-medium text-gray-700 text-sm">{t.tipo}</p>
+                    <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${estadoTarea["Completada"]}`}>
+                      Completada
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-400">{t.descripcion}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
