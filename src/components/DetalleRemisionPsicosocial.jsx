@@ -173,7 +173,7 @@ export default function DetalleRemisionPsicosocial({ remision: remisionInicial, 
               onRegistrarSesion={(sesion) => setSesionEnForm(sesion)}
             />
           )}
-          {tabActiva === "tareas"   && <TabTareas tareas={detalle.tareas} esSupervisor={esSupervisor} esPsicologo={esPsicologo} />}
+          {tabActiva === "tareas"   && <TabTareas tareas={detalle.tareas} esPsicologo={esPsicologo} />}
           {tabActiva === "timeline" && <TabTimelineRemision timeline={detalle.timeline} />}
         </div>
       </div>

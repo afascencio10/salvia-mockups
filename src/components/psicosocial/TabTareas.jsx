@@ -89,7 +89,7 @@ function ModalValidacion({ onCerrar, onConfirmar }) {
   );
 }
 
-function TareaValidacion({ esSupervisor }) {
+function TareaValidacion({ esPsicologo }) {
   const [estado, setEstado] = useState("Pendiente"); // "Pendiente" | "Completada"
   const [resultado, setResultado] = useState(null);  // { decision, motivo }
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -128,10 +128,10 @@ function TareaValidacion({ esSupervisor }) {
           {resultado?.motivo && (
             <p className="text-xs text-red-600 mb-1">Motivo: {resultado.motivo}</p>
           )}
-          <p className="text-xs text-gray-400">Supervisor psicosocial</p>
+          <p className="text-xs text-gray-400">Psicóloga asignada</p>
         </div>
 
-        {esSupervisor && estado === "Pendiente" && (
+        {esPsicologo && estado === "Pendiente" && (
           <button
             onClick={() => setModalAbierto(true)}
             className="flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors"
@@ -337,7 +337,7 @@ export default function TabTareas({ tareas, esSupervisor, esPsicologo }) {
           Pendientes <span className="text-yellow-600">({totalPendientes})</span>
         </p>
         <div className="space-y-3">
-          <TareaValidacion esSupervisor={esSupervisor} />
+          <TareaValidacion esPsicologo={esPsicologo} />
           <TareaConsentimiento esPsicologo={esPsicologo} />
           {pendientes.length > 0 && <Lista items={pendientes} />}
         </div>

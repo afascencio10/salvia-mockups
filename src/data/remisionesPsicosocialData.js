@@ -12,6 +12,19 @@ export const PSICOLOGAS = [
   { id: "psi-4", nombre: "Daniela Herrera" },
 ];
 
+export const TRABAJADORAS_SOCIALES = [
+  { id: "ts-1", nombre: "Valentina Ospina" },
+  { id: "ts-2", nombre: "Paola Nieto" },
+  { id: "ts-3", nombre: "Juliana Vargas" },
+];
+
+export const DUPLAS = [
+  { id: "dupla-1", nombre: "Dupla 1", psicologa: { id: "psi-1", nombre: "Alejandra Mora" },    trabajadoraSocial: { id: "ts-1", nombre: "Valentina Ospina" } },
+  { id: "dupla-2", nombre: "Dupla 2", psicologa: { id: "psi-2", nombre: "Catalina Ríos" },     trabajadoraSocial: { id: "ts-2", nombre: "Paola Nieto" }      },
+  { id: "dupla-3", nombre: "Dupla 3", psicologa: { id: "psi-3", nombre: "Sandra Muñoz" },      trabajadoraSocial: { id: "ts-3", nombre: "Juliana Vargas" }   },
+  { id: "dupla-4", nombre: "Dupla 4", psicologa: { id: "psi-4", nombre: "Daniela Herrera" },   trabajadoraSocial: { id: "ts-1", nombre: "Valentina Ospina" } },
+];
+
 export const remisiones = [
   {
     id: "REM-001",

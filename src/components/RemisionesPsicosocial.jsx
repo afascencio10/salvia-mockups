@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import BadgeRiesgo from "./BadgeRiesgo";
-import { remisiones as remisionesIniciales, ESTADOS_REMISION, PSICOLOGAS } from "../data/remisionesPsicosocialData";
+import { remisiones as remisionesIniciales, ESTADOS_REMISION, PSICOLOGAS, TRABAJADORAS_SOCIALES, DUPLAS } from "../data/remisionesPsicosocialData";
 
 const subtipoBadge = {
   Ideación:  "bg-orange-100 text-orange-700 border-orange-200",
@@ -44,38 +44,99 @@ function PuntosSesiones({ completadas }) {
 }
 
 function ModalReasignar({ cantidad, onConfirmar, onCerrar }) {
-  const [psicologaId, setPsicologaId] = useState("");
+  const [enDupla,       setEnDupla]       = useState(false);
+  const [duplaId,       setDuplaId]       = useState("");
+  const [profesionalId, setProfesionalId] = useState("");
+
+  const selectBase = "w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white";
+  const puedeConfirmar = enDupla ? !!duplaId : !!profesionalId;
+
+  const handleConfirmar = () => {
+    if (enDupla) {
+      const dupla = DUPLAS.find((d) => d.id === duplaId);
+      onConfirmar({ tipo: "dupla", dupla });
+    } else {
+      const esPsi = PSICOLOGAS.some((p) => p.id === profesionalId);
+      const prof  = esPsi
+        ? PSICOLOGAS.find((p) => p.id === profesionalId)
+        : TRABAJADORAS_SOCIALES.find((t) => t.id === profesionalId);
+      onConfirmar({ tipo: "individual", prof, esPsi });
+    }
+  };
+
+  const duplaSeleccionada = DUPLAS.find((d) => d.id === duplaId);
+
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
         <h2 className="text-lg font-bold text-gray-900 mb-1">Reasignar remisiones</h2>
         <p className="text-sm text-gray-500 mb-5">
           {cantidad} remisión{cantidad !== 1 ? "es" : ""} seleccionada{cantidad !== 1 ? "s" : ""}.
-          Elige la psicóloga destino.
         </p>
-        <label className="block text-xs font-medium text-gray-700 mb-1.5">Psicóloga</label>
-        <select
-          value={psicologaId}
-          onChange={(e) => setPsicologaId(e.target.value)}
-          className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white mb-6"
-        >
-          <option value="">Seleccionar psicóloga…</option>
-          {PSICOLOGAS.map((p) => (
-            <option key={p.id} value={p.id}>{p.nombre}</option>
-          ))}
-        </select>
-        <div className="flex gap-2 justify-end">
-          <button
-            onClick={onCerrar}
-            className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+
+        <label className="flex items-center gap-2.5 cursor-pointer mb-5 select-none">
+          <div
+            onClick={() => { setEnDupla((v) => !v); setDuplaId(""); setProfesionalId(""); }}
+            className={`w-9 h-5 rounded-full transition-colors relative flex-shrink-0 ${enDupla ? "bg-violet-600" : "bg-gray-200"}`}
           >
+            <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${enDupla ? "translate-x-4" : "translate-x-0.5"}`} />
+          </div>
+          <span className="text-sm font-medium text-gray-700">Asignar en dupla</span>
+        </label>
+
+        {enDupla ? (
+          <div className="mb-6">
+            <label className="block text-xs font-medium text-gray-700 mb-1">Dupla</label>
+            <select value={duplaId} onChange={(e) => setDuplaId(e.target.value)} className={selectBase}>
+              <option value="">Seleccionar dupla…</option>
+              {DUPLAS.map((d) => (
+                <option key={d.id} value={d.id}>{d.nombre} — {d.psicologa.nombre} + {d.trabajadoraSocial.nombre}</option>
+              ))}
+            </select>
+            {duplaSeleccionada && (
+              <div className="mt-3 bg-violet-50 border border-violet-100 rounded-lg px-3 py-2.5 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded-full bg-violet-200 flex items-center justify-center text-violet-700 text-[10px] font-bold flex-shrink-0">
+                    {duplaSeleccionada.psicologa.nombre.charAt(0)}
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-800 font-medium">{duplaSeleccionada.psicologa.nombre}</p>
+                    <p className="text-[10px] text-gray-400">Psicóloga</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-[10px] font-bold flex-shrink-0">
+                    {duplaSeleccionada.trabajadoraSocial.nombre.charAt(0)}
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-800 font-medium">{duplaSeleccionada.trabajadoraSocial.nombre}</p>
+                    <p className="text-[10px] text-gray-400">Trabajadora Social</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="mb-6">
+            <label className="block text-xs font-medium text-gray-700 mb-1">Profesional</label>
+            <select value={profesionalId} onChange={(e) => setProfesionalId(e.target.value)} className={selectBase}>
+              <option value="">Seleccionar profesional…</option>
+              <optgroup label="Psicólogas">
+                {PSICOLOGAS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              </optgroup>
+              <optgroup label="Trabajadoras Sociales">
+                {TRABAJADORAS_SOCIALES.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+              </optgroup>
+            </select>
+          </div>
+        )}
+
+        <div className="flex gap-2 justify-end">
+          <button onClick={onCerrar} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">
             Cancelar
           </button>
-          <button
-            disabled={!psicologaId}
-            onClick={() => onConfirmar(psicologaId)}
-            className="px-4 py-2 text-sm rounded-lg bg-violet-600 text-white font-medium hover:bg-violet-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
+          <button disabled={!puedeConfirmar} onClick={handleConfirmar}
+            className="px-4 py-2 text-sm rounded-lg bg-violet-600 text-white font-medium hover:bg-violet-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             Reasignar
           </button>
         </div>
@@ -96,6 +157,7 @@ export default function RemisionesPsicosocial() {
   const [filtroEstado,    setFiltroEstado]    = useState("");
   const [filtroSesiones,  setFiltroSesiones]  = useState("");
   const [filtroPsi,       setFiltroPsi]       = useState("");
+  const [filtroDupla,     setFiltroDupla]     = useState("");
   const [filtroRiesgo,    setFiltroRiesgo]    = useState("");
   const [filtroEquipo,    setFiltroEquipo]    = useState("");
 
@@ -106,9 +168,17 @@ export default function RemisionesPsicosocial() {
       if (filtroEstado  && r.estado !== filtroEstado) return false;
       if (filtroRiesgo  && r.caso.nivelRiesgo !== filtroRiesgo) return false;
       if (filtroEquipo  && !r.remitidoPor.equipo.toLowerCase().includes(filtroEquipo.toLowerCase())) return false;
+      if (filtroDupla) {
+        if (filtroDupla === "sin-dupla") { if (r.dupla) return false; }
+        else { if (r.dupla?.id !== filtroDupla) return false; }
+      }
       if (filtroPsi) {
-        if (filtroPsi === "sin-asignar") { if (r.psicologaAsignada) return false; }
-        else { if (r.psicologaAsignada?.id !== filtroPsi) return false; }
+        if (filtroPsi === "sin-asignar") { if (r.psicologaAsignada || r.trabajadoraSocialAsignada) return false; }
+        else {
+          const matchPsi = r.psicologaAsignada?.id === filtroPsi;
+          const matchTs  = r.trabajadoraSocialAsignada?.id === filtroPsi;
+          if (!matchPsi && !matchTs) return false;
+        }
       }
       if (filtroSesiones !== "") {
         const n = parseInt(filtroSesiones, 10);
@@ -116,7 +186,7 @@ export default function RemisionesPsicosocial() {
       }
       return true;
     });
-  }, [remisiones, filtroDoc, filtroTel, filtroEstado, filtroPsi, filtroSesiones, filtroRiesgo, filtroEquipo]);
+  }, [remisiones, filtroDoc, filtroTel, filtroEstado, filtroPsi, filtroDupla, filtroSesiones, filtroRiesgo, filtroEquipo]);
 
   const stats = calcStats(remisiones);
   const todasSeleccionadas = remisionesFiltradas.length > 0 && remisionesFiltradas.every((r) => seleccionadas.has(r.id));
@@ -137,12 +207,23 @@ export default function RemisionesPsicosocial() {
     }
   };
 
-  const handleReasignar = (psicologaId) => {
-    const psi = PSICOLOGAS.find((p) => p.id === psicologaId);
+  const handleReasignar = ({ tipo, dupla, prof, esPsi }) => {
     setRemisiones((prev) =>
-      prev.map((r) =>
-        seleccionadas.has(r.id) ? { ...r, psicologaAsignada: psi, estado: r.estado === "Pendiente asignación" ? "En proceso" : r.estado } : r
-      )
+      prev.map((r) => {
+        if (!seleccionadas.has(r.id)) return r;
+        const estadoNuevo = r.estado === "Pendiente asignación" ? "En proceso" : r.estado;
+        if (tipo === "dupla") {
+          return { ...r, dupla, psicologaAsignada: dupla.psicologa, trabajadoraSocialAsignada: dupla.trabajadoraSocial, estado: estadoNuevo };
+        } else {
+          return {
+            ...r,
+            dupla: null,
+            psicologaAsignada: esPsi ? prof : null,
+            trabajadoraSocialAsignada: !esPsi ? prof : null,
+            estado: estadoNuevo,
+          };
+        }
+      })
     );
     setSeleccionadas(new Set());
     setMostrarModal(false);
@@ -207,10 +288,20 @@ export default function RemisionesPsicosocial() {
             onChange={(e) => setFiltroSesiones(e.target.value)}
             className={inputBase}
           />
+          <select value={filtroDupla} onChange={(e) => setFiltroDupla(e.target.value)} className={inputBase}>
+            <option value="">Dupla asignada</option>
+            <option value="sin-dupla">Sin dupla</option>
+            {DUPLAS.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+          </select>
           <select value={filtroPsi} onChange={(e) => setFiltroPsi(e.target.value)} className={inputBase}>
-            <option value="">Psicóloga asignada</option>
+            <option value="">Profesional asignada</option>
             <option value="sin-asignar">Sin asignar</option>
-            {PSICOLOGAS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            <optgroup label="Psicólogas">
+              {PSICOLOGAS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            </optgroup>
+            <optgroup label="Trabajadoras Sociales">
+              {TRABAJADORAS_SOCIALES.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+            </optgroup>
           </select>
           <select value={filtroRiesgo} onChange={(e) => setFiltroRiesgo(e.target.value)} className={inputBase}>
             <option value="">Nivel de riesgo</option>
@@ -223,7 +314,7 @@ export default function RemisionesPsicosocial() {
             className={`${inputBase} col-span-2 md:col-span-1`}
           />
           <button
-            onClick={() => { setFiltroDoc(""); setFiltroTel(""); setFiltroEstado(""); setFiltroSesiones(""); setFiltroPsi(""); setFiltroRiesgo(""); setFiltroEquipo(""); }}
+            onClick={() => { setFiltroDoc(""); setFiltroTel(""); setFiltroEstado(""); setFiltroSesiones(""); setFiltroPsi(""); setFiltroDupla(""); setFiltroRiesgo(""); setFiltroEquipo(""); }}
             className="text-sm text-gray-400 hover:text-gray-600 transition-colors text-left px-1"
           >
             Limpiar filtros
@@ -328,15 +419,59 @@ export default function RemisionesPsicosocial() {
                     <PuntosSesiones completadas={r.sesionesCompletadas} />
                   </div>
 
-                  {r.psicologaAsignada ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 text-xs font-bold flex-shrink-0">
-                        {r.psicologaAsignada.nombre.charAt(0)}
+                  {r.dupla ? (
+                    <div>
+                      <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 border border-violet-200 font-semibold mb-2">
+                        {r.dupla.nombre}
+                      </span>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 text-[10px] font-bold flex-shrink-0">
+                            {r.dupla.psicologa.nombre.charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs text-gray-700 truncate">{r.dupla.psicologa.nombre}</p>
+                            <p className="text-[10px] text-gray-400">Psicóloga</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-[10px] font-bold flex-shrink-0">
+                            {r.dupla.trabajadoraSocial.nombre.charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs text-gray-700 truncate">{r.dupla.trabajadoraSocial.nombre}</p>
+                            <p className="text-[10px] text-gray-400">Trab. Social</p>
+                          </div>
+                        </div>
                       </div>
-                      <span className="text-xs text-gray-700 truncate">{r.psicologaAsignada.nombre}</span>
+                    </div>
+                  ) : r.psicologaAsignada || r.trabajadoraSocialAsignada ? (
+                    <div className="space-y-1.5">
+                      {r.psicologaAsignada && (
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 text-[10px] font-bold flex-shrink-0">
+                            {r.psicologaAsignada.nombre.charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs text-gray-700 truncate">{r.psicologaAsignada.nombre}</p>
+                            <p className="text-[10px] text-gray-400">Psicóloga</p>
+                          </div>
+                        </div>
+                      )}
+                      {r.trabajadoraSocialAsignada && (
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-[10px] font-bold flex-shrink-0">
+                            {r.trabajadoraSocialAsignada.nombre.charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs text-gray-700 truncate">{r.trabajadoraSocialAsignada.nombre}</p>
+                            <p className="text-[10px] text-gray-400">Trab. Social</p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ) : (
-                    <span className="text-xs text-gray-400 italic">Sin psicóloga asignada</span>
+                    <span className="text-xs text-gray-400 italic">Sin asignar</span>
                   )}
                 </div>
               </div>
