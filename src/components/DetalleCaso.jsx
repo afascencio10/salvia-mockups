@@ -32,6 +32,7 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera }) {
   const base = detallesPorCaso[caso.id] ?? generarDetalleGenerico(caso);
   const [seguimientos, setSeguimientos] = useState(base.seguimientos);
   const [timeline, setTimeline] = useState(base.timeline);
+  const [remisionPsiDescartada, setRemisionPsiDescartada] = useState(false);
 
   const handleGuardarSeguimiento = (nuevo) => {
     setSeguimientos((prev) => [...prev, nuevo]);
@@ -204,7 +205,7 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera }) {
         </div>
 
         <div className="p-6">
-          {tabActiva === "info" && <TabInfoGeneral caso={caso} />}
+          {tabActiva === "info" && <TabInfoGeneral caso={caso} remisionPsiDescartada={remisionPsiDescartada} />}
           {tabActiva === "derivaciones" && <TabDerivaciones derivaciones={detalle.derivaciones} />}
           {tabActiva === "barreras" && (
             <TabBarreras
@@ -220,7 +221,7 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera }) {
               onVerDetalle={setSeguimientoEnDetalle}
             />
           )}
-          {tabActiva === "tareas"   && <TabTareasCaso />}
+          {tabActiva === "tareas"   && <TabTareasCaso onDescartar={() => setRemisionPsiDescartada(true)} />}
           {tabActiva === "timeline" && <TabTimeline timeline={detalle.timeline} />}
         </div>
       </div>

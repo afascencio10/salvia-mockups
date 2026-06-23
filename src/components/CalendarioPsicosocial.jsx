@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { PSICOLOGAS, remisiones } from "../data/remisionesPsicosocialData";
+import { PSICOLOGAS, TRABAJADORAS_SOCIALES, remisiones } from "../data/remisionesPsicosocialData";
 import { SESIONES_CALENDARIO, PACIENTES_AUTOCOMPLETE } from "../data/calendarioData";
 import BadgeRiesgo from "./BadgeRiesgo";
 import FormSesionPsicosocial from "./psicosocial/FormSesionPsicosocial";
@@ -161,6 +161,245 @@ function ModalProgramar({ fechaInicial, horaInicial, psicologaId, onGuardar, onC
   );
 }
 
+// ── Modal reunión grupal ──────────────────────────────────────────────────────
+
+function ModalReunionGrupal({ fechaInicial, horaInicial, onGuardar, onCerrar }) {
+  const [tema, setTema]       = useState("");
+  const [fecha, setFecha]     = useState(fechaInicial ?? "");
+  const [hora, setHora]       = useState(horaInicial ?? "");
+  const [psiSel, setPsiSel]   = useState(new Set());
+  const [tsSel, setTsSel]     = useState(new Set());
+
+  const togglePsi = (id) => setPsiSel((prev) => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s; });
+  const toggleTs  = (id) => setTsSel((prev)  => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s; });
+
+  const totalParticipantes = psiSel.size + tsSel.size;
+  const puedeGuardar = tema.trim() && fecha && hora && totalParticipantes >= 1;
+
+  const handleGuardar = () => {
+    const participantes = [
+      ...PSICOLOGAS.filter((p) => psiSel.has(p.id)).map((p) => ({ nombre: p.nombre, rol: "Psicóloga" })),
+      ...TRABAJADORAS_SOCIALES.filter((t) => tsSel.has(t.id)).map((t) => ({ nombre: t.nombre, rol: "Trab. Social" })),
+    ];
+    onGuardar({ tema, fecha, hora, participantes });
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+        <h2 className="text-lg font-bold text-gray-900 mb-1">Programar reunión grupal</h2>
+        <p className="text-sm text-gray-500 mb-5">Selecciona los participantes y define fecha y hora.</p>
+
+        <div className="space-y-4 mb-6">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Tema de la reunión</label>
+            <input
+              value={tema}
+              onChange={(e) => setTema(e.target.value)}
+              placeholder="Ej. Coordinación semanal de casos críticos…"
+              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-2">
+              Psicólogas <span className="text-gray-400 font-normal">({psiSel.size} seleccionadas)</span>
+            </label>
+            <div className="space-y-1.5">
+              {PSICOLOGAS.map((p) => (
+                <label key={p.id} className="flex items-center gap-2.5 cursor-pointer group">
+                  <div
+                    onClick={() => togglePsi(p.id)}
+                    className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
+                      psiSel.has(p.id) ? "bg-indigo-600 border-indigo-600" : "border-gray-300 group-hover:border-indigo-400"
+                    }`}
+                  >
+                    {psiSel.has(p.id) && <span className="text-white text-[10px] leading-none">✓</span>}
+                  </div>
+                  <div className="w-6 h-6 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 text-[10px] font-bold flex-shrink-0">
+                    {p.nombre.charAt(0)}
+                  </div>
+                  <span className="text-sm text-gray-700" onClick={() => togglePsi(p.id)}>{p.nombre}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-2">
+              Trabajadoras Sociales <span className="text-gray-400 font-normal">({tsSel.size} seleccionadas)</span>
+            </label>
+            <div className="space-y-1.5">
+              {TRABAJADORAS_SOCIALES.map((t) => (
+                <label key={t.id} className="flex items-center gap-2.5 cursor-pointer group">
+                  <div
+                    onClick={() => toggleTs(t.id)}
+                    className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
+                      tsSel.has(t.id) ? "bg-indigo-600 border-indigo-600" : "border-gray-300 group-hover:border-indigo-400"
+                    }`}
+                  >
+                    {tsSel.has(t.id) && <span className="text-white text-[10px] leading-none">✓</span>}
+                  </div>
+                  <div className="w-6 h-6 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-[10px] font-bold flex-shrink-0">
+                    {t.nombre.charAt(0)}
+                  </div>
+                  <span className="text-sm text-gray-700" onClick={() => toggleTs(t.id)}>{t.nombre}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Fecha</label>
+              <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
+                className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Hora</label>
+              <input type="time" value={hora} onChange={(e) => setHora(e.target.value)}
+                className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-2 justify-end">
+          <button onClick={onCerrar} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">Cancelar</button>
+          <button
+            disabled={!puedeGuardar}
+            onClick={handleGuardar}
+            className="px-4 py-2 text-sm rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors disabled:opacity-40"
+          >
+            Programar reunión
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal nueva atención (supervisor) ─────────────────────────────────────────
+
+function ModalNuevaAtencion({ fechaInicial, horaInicial, onGuardar, onCerrar }) {
+  const [psicologaId, setPsicologaId]         = useState("");
+  const [busqueda, setBusqueda]               = useState("");
+  const [sugerencias, setSugerencias]         = useState([]);
+  const [pacienteSeleccionado, setPaciente]   = useState(null);
+  const [fecha, setFecha]                     = useState(fechaInicial ?? "");
+  const [hora, setHora]                       = useState(horaInicial ?? "");
+  const inputRef = useRef(null);
+
+  useEffect(() => { if (psicologaId) inputRef.current?.focus(); }, [psicologaId]);
+
+  const handleBusqueda = (val) => {
+    setBusqueda(val);
+    setPaciente(null);
+    if (!psicologaId || val.length < 2) { setSugerencias([]); return; }
+    const filtro = PACIENTES_AUTOCOMPLETE.filter(
+      (p) => p.psicologaId === psicologaId &&
+        (p.docNumero.includes(val) || p.paciente.toLowerCase().includes(val.toLowerCase()))
+    );
+    setSugerencias(filtro.slice(0, 5));
+  };
+
+  const seleccionarPaciente = (p) => { setPaciente(p); setBusqueda(p.docNumero); setSugerencias([]); };
+
+  const handleCambiarPsi = (id) => { setPsicologaId(id); setBusqueda(""); setPaciente(null); setSugerencias([]); };
+
+  const puedeGuardar = psicologaId && pacienteSeleccionado && fecha && hora;
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+        <h2 className="text-lg font-bold text-gray-900 mb-1">Nueva atención</h2>
+        <p className="text-sm text-gray-500 mb-5">Asigna una nueva atención a una psicóloga.</p>
+
+        <div className="space-y-4 mb-6">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Psicóloga</label>
+            <select
+              value={psicologaId}
+              onChange={(e) => handleCambiarPsi(e.target.value)}
+              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+            >
+              <option value="">Selecciona una psicóloga…</option>
+              {PSICOLOGAS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            </select>
+          </div>
+
+          <div className="relative">
+            <label className="block text-xs font-medium text-gray-700 mb-1">Paciente</label>
+            <input
+              ref={inputRef}
+              value={busqueda}
+              onChange={(e) => handleBusqueda(e.target.value)}
+              disabled={!psicologaId}
+              placeholder={psicologaId ? "Número de identidad o nombre…" : "Selecciona primero una psicóloga"}
+              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white disabled:bg-gray-50 disabled:text-gray-400"
+            />
+            {sugerencias.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-10 overflow-hidden">
+                {sugerencias.map((p) => (
+                  <button key={p.remisionId} onClick={() => seleccionarPaciente(p)}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-violet-50 text-left transition-colors">
+                    <div className="w-7 h-7 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 text-xs font-bold flex-shrink-0">
+                      {p.paciente.charAt(0)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-800 truncate">{p.paciente}</p>
+                      <p className="text-xs text-gray-400">{p.docNumero}</p>
+                    </div>
+                    <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${colorRiesgoText[p.nivelRiesgo]}`}>
+                      {p.nivelRiesgo}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {pacienteSeleccionado && (
+            <div className="flex items-center gap-2 bg-violet-50 border border-violet-100 rounded-lg px-3 py-2">
+              <div className="w-6 h-6 rounded-full bg-violet-200 flex items-center justify-center text-violet-700 text-xs font-bold flex-shrink-0">
+                {pacienteSeleccionado.paciente.charAt(0)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-violet-800">{pacienteSeleccionado.paciente}</p>
+                <p className="text-xs text-violet-500">{pacienteSeleccionado.remisionId}</p>
+              </div>
+              <button onClick={() => { setPaciente(null); setBusqueda(""); }} className="text-violet-400 hover:text-violet-600 text-sm">✕</button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Fecha</label>
+              <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
+                className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Hora</label>
+              <input type="time" value={hora} onChange={(e) => setHora(e.target.value)}
+                className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-2 justify-end">
+          <button onClick={onCerrar} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">Cancelar</button>
+          <button
+            disabled={!puedeGuardar}
+            onClick={() => onGuardar({ paciente: pacienteSeleccionado, psicologaId, fecha, hora })}
+            className="px-4 py-2 text-sm rounded-lg bg-violet-600 text-white font-medium hover:bg-violet-700 transition-colors disabled:opacity-40"
+          >
+            Crear atención
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ModalAccionSesion({ sesion, onCancelar, onReprogramar, onRegistrar, onCerrar }) {
   const [modo, setModo] = useState("menu"); // "menu" | "cancelar" | "reprogramar"
   const [nuevaFecha, setNuevaFecha] = useState(sesion.fecha);
@@ -298,12 +537,19 @@ function VistaMes({ year, month, sesiones, hoy, onClickDia, onClickSesion }) {
                   <button
                     key={s.id}
                     onClick={(e) => { e.stopPropagation(); onClickSesion(s); }}
-                    className={`w-full text-left text-xs px-1.5 py-0.5 rounded font-medium truncate flex items-center gap-1 ${
-                      s.estado === "Realizada" ? "bg-gray-100 text-gray-500" : "bg-violet-100 text-violet-700 hover:bg-violet-200"
-                    } transition-colors`}
+                    className={`w-full text-left text-xs px-1.5 py-0.5 rounded font-medium truncate flex items-center gap-1 transition-colors ${
+                      s.esReunion
+                        ? "bg-indigo-100 text-indigo-700 hover:bg-indigo-200"
+                        : s.estado === "Realizada"
+                          ? "bg-gray-100 text-gray-500"
+                          : "bg-violet-100 text-violet-700 hover:bg-violet-200"
+                    }`}
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${colorRiesgo[s.nivelRiesgo]}`} />
-                    <span className="truncate">{s.hora} {s.paciente.split(" ")[0]}</span>
+                    {s.esReunion
+                      ? <span className="text-[10px]">👥</span>
+                      : <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${colorRiesgo[s.nivelRiesgo]}`} />
+                    }
+                    <span className="truncate">{s.hora} {s.esReunion ? s.tema?.split(" ")[0] : s.paciente.split(" ")[0]}</span>
                   </button>
                 ))}
                 {sesionesDia.length > 3 && (
@@ -370,18 +616,32 @@ function VistaSemana({ inicioSem, sesiones, hoy, onClickSlot, onClickSesion }) {
                       key={s.id}
                       onClick={(e) => { e.stopPropagation(); onClickSesion(s); }}
                       className={`w-full text-left text-xs rounded-lg px-2 py-1.5 mb-1 font-medium transition-colors ${
-                        s.estado === "Realizada"
-                          ? "bg-gray-100 text-gray-500 border border-gray-200"
-                          : "bg-violet-600 text-white hover:bg-violet-700"
+                        s.esReunion
+                          ? "bg-indigo-600 text-white hover:bg-indigo-700"
+                          : s.estado === "Realizada"
+                            ? "bg-gray-100 text-gray-500 border border-gray-200"
+                            : "bg-violet-600 text-white hover:bg-violet-700"
                       }`}
                     >
-                      <div className="flex items-center gap-1 mb-0.5">
-                        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                          s.estado === "Realizada" ? "bg-gray-400" : colorRiesgo[s.nivelRiesgo]
-                        }`} />
-                        <span className="truncate font-semibold">{s.paciente.split(" ")[0]}</span>
-                      </div>
-                      <p className="truncate opacity-80">{s.tipo}</p>
+                      {s.esReunion ? (
+                        <>
+                          <div className="flex items-center gap-1 mb-0.5">
+                            <span className="text-[10px]">👥</span>
+                            <span className="truncate font-semibold">{s.tema?.split(" ")[0]}</span>
+                          </div>
+                          <p className="truncate opacity-80">{s.participantes?.length} participantes</p>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1 mb-0.5">
+                            <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                              s.estado === "Realizada" ? "bg-gray-400" : colorRiesgo[s.nivelRiesgo]
+                            }`} />
+                            <span className="truncate font-semibold">{s.paciente.split(" ")[0]}</span>
+                          </div>
+                          <p className="truncate opacity-80">{s.tipo}</p>
+                        </>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -407,9 +667,11 @@ export default function CalendarioPsicosocial() {
   const [fechaNav, setFechaNav]     = useState(new Date(hoy));
   const [sesiones, setSesiones]     = useState(SESIONES_CALENDARIO);
 
-  const [modalProgramar, setModalProgramar]   = useState(null); // { fecha, hora } | null
-  const [modalAccion,    setModalAccion]      = useState(null); // sesion | null
-  const [sesionEnForm,   setSesionEnForm]     = useState(null); // { sesion, remision } | null
+  const [modalProgramar,  setModalProgramar]  = useState(null); // { fecha, hora } | null
+  const [modalReunion,    setModalReunion]    = useState(null); // { fecha, hora } | null
+  const [modalAtencion,   setModalAtencion]   = useState(null); // { fecha, hora } | null
+  const [modalAccion,     setModalAccion]     = useState(null); // sesion | null
+  const [sesionEnForm,    setSesionEnForm]    = useState(null); // { sesion, remision } | null
 
   const esSupervisor = rol === "Supervisor";
   const psiId = psicologaActiva.id;
@@ -435,7 +697,9 @@ export default function CalendarioPsicosocial() {
     setSesionEnForm({ sesion, remision });
   };
 
-  const sesionesVisibles = sesiones.filter((s) => s.psicologaId === psiId);
+  const sesionesVisibles = sesiones.filter((s) =>
+    s.esReunion ? esSupervisor : s.psicologaId === psiId
+  );
 
   // Navegación
   const irAnterior = () => {
@@ -475,6 +739,38 @@ export default function CalendarioPsicosocial() {
     };
     setSesiones((prev) => [...prev, nueva]);
     setModalProgramar(null);
+  };
+
+  const handleProgramarReunion = ({ tema, fecha, hora, participantes }) => {
+    const nueva = {
+      id: Date.now(),
+      esReunion: true,
+      tema,
+      participantes,
+      psicologaId: null,
+      fecha, hora,
+      tipo: "Reunión grupal",
+      estado: "Programada",
+      nivelRiesgo: null,
+    };
+    setSesiones((prev) => [...prev, nueva]);
+    setModalReunion(null);
+  };
+
+  const handleNuevaAtencion = ({ paciente, psicologaId, fecha, hora }) => {
+    const nueva = {
+      id: Date.now(),
+      remisionId: paciente.remisionId,
+      paciente:   paciente.paciente,
+      docNumero:  paciente.docNumero,
+      psicologaId,
+      fecha, hora,
+      tipo: "Atención",
+      estado: "Programada",
+      nivelRiesgo: paciente.nivelRiesgo,
+    };
+    setSesiones((prev) => [...prev, nueva]);
+    setModalAtencion(null);
   };
 
   const handleCancelar = (id, motivo) => {
@@ -551,8 +847,23 @@ export default function CalendarioPsicosocial() {
 
           <h2 className="text-base font-semibold text-gray-800 min-w-[180px] text-center">{tituloNav}</h2>
 
-          {/* Programar sesión */}
-          {!esSupervisor && (
+          {/* Acciones según rol */}
+          {esSupervisor ? (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setModalAtencion({ fecha: isoFecha(hoy), hora: "09:00" })}
+                className="bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              >
+                + Nueva atención
+              </button>
+              <button
+                onClick={() => setModalReunion({ fecha: isoFecha(hoy), hora: "09:00" })}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              >
+                👥 Reunión grupal
+              </button>
+            </div>
+          ) : (
             <button
               onClick={() => setModalProgramar({ fecha: isoFecha(hoy), hora: "09:00" })}
               className="bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
@@ -592,7 +903,9 @@ export default function CalendarioPsicosocial() {
           inicioSem={inicioSemana(fechaNav)}
           sesiones={sesionesVisibles.filter((s) => s.estado !== "Cancelada")}
           hoy={hoy}
-          onClickSlot={(fecha, hora) => !esSupervisor && setModalProgramar({ fecha, hora })}
+          onClickSlot={(fecha, hora) => {
+            if (!esSupervisor) setModalProgramar({ fecha, hora });
+          }}
           onClickSesion={setModalAccion}
         />
       )}
@@ -605,6 +918,22 @@ export default function CalendarioPsicosocial() {
           psicologaId={psiId}
           onGuardar={handleProgramar}
           onCerrar={() => setModalProgramar(null)}
+        />
+      )}
+      {modalReunion && (
+        <ModalReunionGrupal
+          fechaInicial={modalReunion.fecha}
+          horaInicial={modalReunion.hora}
+          onGuardar={handleProgramarReunion}
+          onCerrar={() => setModalReunion(null)}
+        />
+      )}
+      {modalAtencion && (
+        <ModalNuevaAtencion
+          fechaInicial={modalAtencion.fecha}
+          horaInicial={modalAtencion.hora}
+          onGuardar={handleNuevaAtencion}
+          onCerrar={() => setModalAtencion(null)}
         />
       )}
       {modalAccion && (

@@ -8,6 +8,7 @@ import NotificacionesSalvia from "./components/NotificacionesSalvia";
 import MisBarreras from "./components/MisBarreras";
 import DetalleBarrera from "./components/DetalleBarrera";
 import RemisionesPsicosocial from "./components/RemisionesPsicosocial";
+import AdministrarDuplas from "./components/AdministrarDuplas";
 import MisRemisionesPsicosocial from "./components/MisRemisionesPsicosocial";
 import DetalleRemisionPsicosocial from "./components/DetalleRemisionPsicosocial";
 import CalendarioPsicosocial from "./components/CalendarioPsicosocial";
@@ -237,6 +238,7 @@ export default function App() {
         <Route path="/notificaciones-salvia" element={<NotificacionesSalvia />} />
         <Route path="/mis-barreras" element={<MisBarrerasPage />} />
         <Route path="/remisiones-psicosocial" element={<RemisionesPsicosocial />} />
+        <Route path="/remisiones-psicosocial/duplas" element={<AdministrarDuplas />} />
         <Route path="/mis-remisiones-psicosocial" element={<MisRemisionesPsicosocial />} />
         <Route path="/remisiones-psicosocial/:remisionId" element={<DetalleRemisionPsicosocialPage />} />
         <Route path="/calendario-psicosocial" element={<CalendarioPsicosocial />} />

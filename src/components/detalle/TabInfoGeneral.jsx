@@ -8,9 +8,22 @@ const Campo = ({ label, valor }) => (
   </div>
 );
 
-export default function TabInfoGeneral({ caso }) {
+export default function TabInfoGeneral({ caso, remisionPsiDescartada }) {
   return (
     <div className="space-y-6">
+      {remisionPsiDescartada && (
+        <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+          <span className="text-base">🧠</span>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-red-800">Remisión Psicosocial descartada</p>
+            <p className="text-xs text-red-600 mt-0.5">La remisión fue descartada definitivamente por el agente de seguimiento.</p>
+          </div>
+          <span className="text-xs px-2.5 py-1 rounded-full border font-medium bg-red-100 text-red-700 border-red-200">
+            Descartada
+          </span>
+        </div>
+      )}
+
       {/* Header riesgo */}
       <div className="flex items-center gap-3 p-4 rounded-xl border border-gray-100 bg-gray-50">
         <div className="flex-1">
