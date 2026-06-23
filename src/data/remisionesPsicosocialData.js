@@ -3,6 +3,7 @@ export const ESTADOS_REMISION = {
   "En proceso":           "bg-blue-100 text-blue-700 border-blue-200",
   "Cerrada":              "bg-green-100 text-green-700 border-green-200",
   "Cerrada sin contacto": "bg-gray-100 text-gray-600 border-gray-200",
+  "Descartada":           "bg-red-100 text-red-700 border-red-200",
 };
 
 export const PSICOLOGAS = [
@@ -160,6 +161,26 @@ export const remisiones = [
     sesionesTotales: 4,
     sesionesCompletadas: 3,
     psicologaAsignada: { id: "psi-4", nombre: "Daniela Herrera" },
+    requiereInterprete: false,
+  },
+  {
+    id: "REM-008",
+    caso: {
+      id: "SAL-001",
+      nombre: "María González",
+      docNumero: "1023456789",
+      telefono: "3001234567",
+      nivelRiesgo: "Alto",
+      municipio: "San Salvador",
+    },
+    remitidoPor: { nombre: "Agente López", equipo: "Seguimiento General" },
+    motivoRemision: "Conducta suicida",
+    subtipo: "Ideación",
+    fechaRemision: "2026-05-10",
+    estado: "Descartada",
+    motivoDescarte: "No corresponde al perfil en este momento. La situación fue canalizada por ruta judicial.",
+    sesionesCompletadas: 0,
+    psicologaAsignada: null,
     requiereInterprete: false,
   },
 ];

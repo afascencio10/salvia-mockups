@@ -21,6 +21,25 @@ export const SESIONES_CALENDARIO = [
   // Daniela Herrera (psi-4)
   { id: 13, remisionId: "REM-008", paciente: "Gloria Mendoza",   docNumero: "1089012345", psicologaId: "psi-4", fecha: "2026-06-18", hora: "09:00", tipo: "Sesión 1",  estado: "Realizada",  nivelRiesgo: "Alto"    },
   { id: 14, remisionId: "REM-008", paciente: "Gloria Mendoza",   docNumero: "1089012345", psicologaId: "psi-4", fecha: "2026-06-25", hora: "09:00", tipo: "Sesión 2",  estado: "Programada", nivelRiesgo: "Alto"    },
+
+  // Reunión grupal (supervisor)
+  {
+    id: 15,
+    esReunion: true,
+    tema: "Coordinación semanal de casos críticos",
+    participantes: [
+      { nombre: "Alejandra Mora",    rol: "Psicóloga" },
+      { nombre: "Catalina Ríos",     rol: "Psicóloga" },
+      { nombre: "Valentina Ospina",  rol: "Trab. Social" },
+      { nombre: "Paola Nieto",       rol: "Trab. Social" },
+    ],
+    psicologaId: null,
+    fecha: "2026-06-23",
+    hora: "10:00",
+    tipo: "Reunión grupal",
+    estado: "Programada",
+    nivelRiesgo: null,
+  },
 ];
 
 // Pacientes disponibles para autocompletar al programar sesión

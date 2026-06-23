@@ -21,7 +21,7 @@ function calcStats(list) {
     total:      list.length,
     pendiente:  list.filter((r) => r.estado === "Pendiente asignación").length,
     en_proceso: list.filter((r) => r.estado === "En proceso").length,
-    cerradas:   list.filter((r) => r.estado === "Cerrada" || r.estado === "Cerrada sin contacto").length,
+    cerradas:   list.filter((r) => r.estado === "Cerrada" || r.estado === "Cerrada sin contacto" || r.estado === "Descartada").length,
   };
 }
 
@@ -239,15 +239,24 @@ export default function RemisionesPsicosocial() {
           <h1 className="text-2xl font-bold text-gray-900">Remisiones Atención Psicosocial</h1>
           <p className="text-sm text-gray-500 mt-0.5">Gestión y seguimiento de remisiones al equipo psicosocial</p>
         </div>
-        {seleccionadas.size > 0 && (
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => setMostrarModal(true)}
-            className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            onClick={() => navigate("/remisiones-psicosocial/duplas")}
+            className="flex items-center gap-2 border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
           >
-            <span>↺</span>
-            Reasignar {seleccionadas.size} seleccionada{seleccionadas.size !== 1 ? "s" : ""}
+            <span>👥</span>
+            Administrar duplas
           </button>
-        )}
+          {seleccionadas.size > 0 && (
+            <button
+              onClick={() => setMostrarModal(true)}
+              className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            >
+              <span>↺</span>
+              Reasignar {seleccionadas.size} seleccionada{seleccionadas.size !== 1 ? "s" : ""}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Stats */}
@@ -414,12 +423,17 @@ export default function RemisionesPsicosocial() {
                     {r.estado}
                   </span>
 
+                  {r.estado === "Descartada" ? (
+                    <p className="text-xs text-gray-500 italic leading-relaxed">{r.motivoDescarte}</p>
+                  ) : (
                   <div className="mb-3">
                     <p className="text-xs font-medium text-gray-600 mb-1.5">Sesiones <span className="text-gray-400 font-normal">(4–6)</span></p>
                     <PuntosSesiones completadas={r.sesionesCompletadas} />
                   </div>
+                  )}
 
-                  {r.dupla ? (
+                  {r.estado !== "Descartada" && (
+                    r.dupla ? (
                     <div>
                       <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 border border-violet-200 font-semibold mb-2">
                         {r.dupla.nombre}
@@ -472,7 +486,7 @@ export default function RemisionesPsicosocial() {
                     </div>
                   ) : (
                     <span className="text-xs text-gray-400 italic">Sin asignar</span>
-                  )}
+                  ))}
                 </div>
               </div>
             );

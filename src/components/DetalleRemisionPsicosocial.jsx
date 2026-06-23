@@ -21,6 +21,7 @@ const ESTADOS_REMISION = {
   "En proceso":           "bg-blue-100 text-blue-700 border-blue-200",
   "Cerrada":              "bg-green-100 text-green-700 border-green-200",
   "Cerrada sin contacto": "bg-gray-100 text-gray-600 border-gray-200",
+  "Descartada":           "bg-red-100 text-red-700 border-red-200",
 };
 
 const ROLES = ["Psicóloga", "Supervisor", "Otro equipo"];
@@ -149,6 +150,19 @@ export default function DetalleRemisionPsicosocial({ remision: remisionInicial, 
           <span className="text-xs text-gray-500">{remision.sesionesCompletadas} realizada{remision.sesionesCompletadas !== 1 ? "s" : ""}</span>
         </div>
       </div>
+
+      {/* Banner descarte */}
+      {remision.estado === "Descartada" && (
+        <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-6">
+          <span className="text-base">🚫</span>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-red-800">Remisión descartada definitivamente</p>
+            {remision.motivoDescarte && (
+              <p className="text-xs text-red-600 mt-0.5">{remision.motivoDescarte}</p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
