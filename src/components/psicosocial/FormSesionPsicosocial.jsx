@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SECCIONES_SESION } from "../../data/formSesionPsicosocialSchema";
+import { SCHEMAS_POR_TIPO, SECCIONES_SESION } from "../../data/formSesionPsicosocialSchema";
 import FieldRenderer from "../form/FieldRenderer";
 import BadgeRiesgo from "../BadgeRiesgo";
 
@@ -22,13 +22,14 @@ function evaluarCondicional(condicional, valores) {
   return val === condicional.valor;
 }
 
-export default function FormSesionPsicosocial({ remision, sesion, onVolver, onGuardar }) {
+export default function FormSesionPsicosocial({ remision, sesion, soloLectura = false, valoresIniciales = null, onVolver, onGuardar }) {
+  const secciones = (sesion?.tipo && SCHEMAS_POR_TIPO[sesion.tipo]) ?? SECCIONES_SESION;
   const [seccionActiva, setSeccionActiva] = useState(0);
-  const [valores, setValores] = useState(construirEstadoInicial(SECCIONES_SESION));
+  const [valores, setValores] = useState(valoresIniciales ?? construirEstadoInicial(secciones));
   const [enviado, setEnviado] = useState(false);
 
-  const seccion = SECCIONES_SESION[seccionActiva];
-  const esUltima = seccionActiva === SECCIONES_SESION.length - 1;
+  const seccion = secciones[seccionActiva];
+  const esUltima = seccionActiva === secciones.length - 1;
 
   const set = (id, val) => setValores((v) => ({ ...v, [id]: val }));
 
@@ -44,7 +45,10 @@ export default function FormSesionPsicosocial({ remision, sesion, onVolver, onGu
 
   // Campos visibles de la sección actual (filtrando condicionales)
   const camposVisibles = seccion.campos.filter(
-    (c) => !c.condicional || evaluarCondicional(c.condicional, valores)
+    (c) => c.tipo !== "info" && (!c.condicional || evaluarCondicional(c.condicional, valores))
+  );
+  const camposInfo = seccion.campos.filter(
+    (c) => c.tipo === "info" && (!c.condicional || evaluarCondicional(c.condicional, valores))
   );
 
   if (enviado) {
@@ -94,6 +98,11 @@ export default function FormSesionPsicosocial({ remision, sesion, onVolver, onGu
           </p>
         </div>
         <BadgeRiesgo nivel={remision.caso.nivelRiesgo} />
+        {soloLectura && (
+          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 border border-gray-200 flex-shrink-0">
+            Solo lectura
+          </span>
+        )}
       </div>
 
       <div className="flex gap-6 items-start">
@@ -103,7 +112,7 @@ export default function FormSesionPsicosocial({ remision, sesion, onVolver, onGu
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Secciones</p>
           </div>
           <nav className="p-2 space-y-0.5">
-            {SECCIONES_SESION.map((sec, idx) => {
+            {secciones.map((sec, idx) => {
               const esActiva    = idx === seccionActiva;
               const esCompletada = idx < seccionActiva;
               return (
@@ -137,12 +146,12 @@ export default function FormSesionPsicosocial({ remision, sesion, onVolver, onGu
           <div className="px-4 py-3 border-t border-gray-100">
             <div className="flex justify-between text-xs text-gray-400 mb-1.5">
               <span>Progreso</span>
-              <span>{seccionActiva + 1} / {SECCIONES_SESION.length}</span>
+              <span>{seccionActiva + 1} / {secciones.length}</span>
             </div>
             <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
               <div
                 className="h-full bg-violet-500 rounded-full transition-all duration-300"
-                style={{ width: `${((seccionActiva + 1) / SECCIONES_SESION.length) * 100}%` }}
+                style={{ width: `${((seccionActiva + 1) / secciones.length) * 100}%` }}
               />
             </div>
           </div>
@@ -169,8 +178,19 @@ export default function FormSesionPsicosocial({ remision, sesion, onVolver, onGu
               )}
             </div>
 
+            {/* Texto informativo (ej: consentimiento) */}
+            {camposInfo.length > 0 && (
+              <div className="px-6 pt-5">
+                {camposInfo.map((c) => (
+                  <div key={c.id} className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-xs text-gray-600 leading-relaxed whitespace-pre-line max-h-52 overflow-y-auto">
+                    {c.label}
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Campos */}
-            <div className="px-6 py-6 space-y-6">
+            <div className={`px-6 py-6 space-y-6 ${soloLectura ? "pointer-events-none select-none opacity-80" : ""}`}>
               {camposVisibles.map((campo) => (
                 <FieldRenderer
                   key={campo.id}
@@ -184,19 +204,42 @@ export default function FormSesionPsicosocial({ remision, sesion, onVolver, onGu
 
             {/* Footer navegación */}
             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
-              <button
-                onClick={() => setSeccionActiva((s) => s - 1)}
-                disabled={seccionActiva === 0}
-                className="text-sm text-gray-500 border border-gray-200 rounded-lg px-4 py-2 hover:bg-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                ← Anterior
-              </button>
-              <button
-                onClick={handleSiguiente}
-                className="text-sm bg-violet-600 text-white rounded-lg px-5 py-2 hover:bg-violet-700 transition-colors font-medium"
-              >
-                {esUltima ? "Guardar sesión ✓" : "Siguiente →"}
-              </button>
+              {soloLectura ? (
+                <>
+                  <button
+                    onClick={() => setSeccionActiva((s) => s - 1)}
+                    disabled={seccionActiva === 0}
+                    className="text-sm text-gray-500 border border-gray-200 rounded-lg px-4 py-2 hover:bg-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    ← Anterior
+                  </button>
+                  {esUltima ? (
+                    <button onClick={onVolver} className="text-sm border border-gray-200 text-gray-600 rounded-lg px-5 py-2 hover:bg-white transition-colors font-medium">
+                      Cerrar
+                    </button>
+                  ) : (
+                    <button onClick={() => setSeccionActiva((s) => s + 1)} className="text-sm bg-gray-100 text-gray-700 rounded-lg px-5 py-2 hover:bg-gray-200 transition-colors font-medium">
+                      Siguiente →
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSeccionActiva((s) => s - 1)}
+                    disabled={seccionActiva === 0}
+                    className="text-sm text-gray-500 border border-gray-200 rounded-lg px-4 py-2 hover:bg-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    ← Anterior
+                  </button>
+                  <button
+                    onClick={handleSiguiente}
+                    className="text-sm bg-violet-600 text-white rounded-lg px-5 py-2 hover:bg-violet-700 transition-colors font-medium"
+                  >
+                    {esUltima ? "Guardar sesión ✓" : "Siguiente →"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

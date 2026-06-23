@@ -8,40 +8,46 @@ export const detallesPorRemision = {
     requiereInterprete: false,
     observacionesRemision: "Paciente refiere ideación recurrente desde hace 3 semanas, asociada a amenazas del agresor. Se coordinó primer contacto para el 29 de mayo.",
 
-    // Sesiones
-    sesiones: [
+    // Intentos de contacto 3×3 (nivel remisión)
+    intentos: [],
+
+    // Contactos
+    contactos: [
       {
         id: 1,
-        numero: 1,
-        tipo: "Primera atención",
-        fecha: "2026-05-29",
-        hora: "09:00",
-        estado: "Realizada",
-        consentimientoTomado: true,
-        intentos: [],
-        notas: null, // info clínica privada - no visible en prototipo
+        fecha: "2026-05-29", hora: "09:00",
+        resultado: "sesion_realizada",
+        sesionNumero: 1, sesionTipo: "Primera atención",
       },
       {
         id: 2,
-        numero: 2,
-        tipo: "Seguimiento",
-        fecha: "2026-06-05",
-        hora: "09:00",
-        estado: "Realizada",
-        consentimientoTomado: true,
-        intentos: [],
-        notas: null,
+        fecha: "2026-06-02", hora: "10:30",
+        resultado: "contacto_simple",
+        nota: "Llamada breve. Paciente refiere que está bien, confirma próxima cita.",
       },
       {
         id: 3,
-        numero: 3,
-        tipo: "Seguimiento",
-        fecha: "2026-06-19",
-        hora: "10:00",
-        estado: "Programada",
-        consentimientoTomado: true,
-        intentos: [],
-        notas: null,
+        fecha: "2026-06-05", hora: "09:00",
+        resultado: "sesion_realizada",
+        sesionNumero: 2, sesionTipo: "Seguimiento",
+      },
+      {
+        id: 4,
+        fecha: "2026-06-07", hora: "14:00",
+        resultado: "contacto_simple",
+        nota: "Paciente llama para avisar que no puede asistir el día 8. Se reprograma.",
+      },
+      {
+        id: 5,
+        fecha: "2026-06-08", hora: "11:00",
+        resultado: "sesion_agendada",
+        sesionNumero: 3, sesionFecha: "2026-06-19", sesionHora: "10:00",
+      },
+      {
+        id: 6,
+        fecha: "2026-06-19", hora: "10:00",
+        resultado: "sesion_agendada",
+        sesionNumero: 4, sesionTipo: "Cierre", sesionFecha: "2026-06-26", sesionHora: "10:00",
       },
     ],
 
@@ -71,31 +77,18 @@ export const detallesPorRemision = {
     preferenciaHorario: "Tardes después de las 3pm",
     requiereInterprete: true,
     observacionesRemision: "Caso crítico. Intento de suicidio reciente. Se requiere intérprete de lengua de señas. Pendiente primer contacto efectivo.",
-    sesiones: [
+    intentos: [
+      { id: 1, fecha: "2026-06-02", hora: "15:00", contesto: false, nota: "No contesta" },
+      { id: 2, fecha: "2026-06-03", hora: "15:30", contesto: false, nota: "Fuera de cobertura" },
+      { id: 3, fecha: "2026-06-04", hora: "15:00", contesto: false, nota: "No contesta" },
+    ],
+
+    contactos: [
       {
         id: 1,
-        numero: 1,
-        tipo: "Primera atención",
-        fecha: "2026-06-02",
-        hora: "15:00",
-        estado: "Intento fallido",
-        consentimientoTomado: false,
-        intentos: [
-          { id: 1, fecha: "2026-06-02", hora: "15:00", contesto: false, nota: "No contesta" },
-          { id: 2, fecha: "2026-06-03", hora: "15:30", contesto: false, nota: "Fuera de cobertura" },
-          { id: 3, fecha: "2026-06-04", hora: "15:00", contesto: false, nota: "No contesta" },
-        ],
-      },
-      {
-        id: 2,
-        numero: 1,
-        tipo: "Primera atención (reintento)",
-        fecha: "2026-06-10",
-        hora: "16:00",
-        estado: "Realizada",
-        consentimientoTomado: true,
-        intentos: [],
-        notas: null,
+        fecha: "2026-06-10", hora: "16:00",
+        resultado: "sesion_realizada",
+        sesionNumero: 1, sesionTipo: "Primera atención",
       },
     ],
     tareas: [
@@ -123,7 +116,8 @@ export const generarDetalleGenerico = (remisionId) => ({
   preferenciaHorario: null,
   requiereInterprete: false,
   observacionesRemision: "",
-  sesiones: [],
+  intentos: [],
+  contactos: [],
   tareas: [],
   timeline: [],
 });

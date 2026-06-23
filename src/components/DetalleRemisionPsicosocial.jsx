@@ -11,7 +11,7 @@ import { PSICOLOGAS } from "../data/remisionesPsicosocialData";
 
 const TABS = [
   { id: "info",     label: "Info Remisión", icono: "📋" },
-  { id: "sesiones", label: "Sesiones",      icono: "🗓" },
+  { id: "sesiones", label: "Contactos",      icono: "🗓" },
   { id: "tareas",   label: "Tareas",        icono: "✅" },
   { id: "timeline", label: "Timeline",      icono: "📊" },
 ];
@@ -35,15 +35,27 @@ export default function DetalleRemisionPsicosocial({ remision: remisionInicial, 
 
   const esPsicologo  = rol === "Psicóloga";
   const esSupervisor = rol === "Supervisor";
-  const [sesionEnForm, setSesionEnForm] = useState(null);
+  const [sesionEnForm,  setSesionEnForm]  = useState(null);
+  const [contactos,     setContactos]     = useState(detalle.contactos ?? []);
+  const [sesionesData,  setSesionesData]  = useState({});
+
+  const handleGuardarSesion = ({ sesionId, valores }) => {
+    setSesionesData((prev) => ({ ...prev, [sesionId]: valores }));
+    setContactos((prev) =>
+      prev.map((c) => c.id === sesionId ? { ...c, resultado: "sesion_realizada" } : c)
+    );
+    setSesionEnForm(null);
+  };
 
   if (sesionEnForm !== null) {
     return (
       <FormSesionPsicosocial
         remision={remision}
         sesion={sesionEnForm}
+        soloLectura={sesionEnForm.soloLectura ?? false}
+        valoresIniciales={sesionEnForm.valoresIniciales ?? null}
         onVolver={() => setSesionEnForm(null)}
-        onGuardar={() => setSesionEnForm(null)}
+        onGuardar={handleGuardarSesion}
       />
     );
   }
@@ -169,8 +181,22 @@ export default function DetalleRemisionPsicosocial({ remision: remisionInicial, 
           {tabActiva === "sesiones" && (
             <TabSesiones
               detalle={detalle}
+              contactos={contactos}
+              sesionesData={sesionesData}
               esPsicologo={esPsicologo}
+              onNuevoContacto={(c) => setContactos((prev) => [...prev, c])}
+              onUpdateContacto={(id, updates) =>
+                setContactos((prev) => prev.map((c) => c.id === id ? { ...c, ...updates } : c))
+              }
               onRegistrarSesion={(sesion) => setSesionEnForm(sesion)}
+              onVerSesion={(sesion) =>
+                setSesionEnForm({
+                  ...sesion,
+                  soloLectura: true,
+                  valoresIniciales: sesionesData[sesion.id] ?? null,
+                })
+              }
+              onCerrarRemision={() => setRemision((r) => ({ ...r, estado: "Cerrada sin contacto" }))}
             />
           )}
           {tabActiva === "tareas"   && <TabTareas tareas={detalle.tareas} esPsicologo={esPsicologo} />}
