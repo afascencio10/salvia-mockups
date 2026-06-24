@@ -23,7 +23,13 @@ function evaluarCondicional(condicional, valores) {
 }
 
 export default function FormSesionPsicosocial({ remision, sesion, soloLectura = false, valoresIniciales = null, onVolver, onGuardar }) {
-  const secciones = (sesion?.tipo && SCHEMAS_POR_TIPO[sesion.tipo]) ?? SECCIONES_SESION;
+  const secciones = (() => {
+    const base = (sesion?.tipo && SCHEMAS_POR_TIPO[sesion.tipo]) ?? SECCIONES_SESION;
+    if (sesion?.tipo === "Seguimiento" && (sesion?.numero ?? 0) < 3) {
+      return base.filter((s) => s.id !== "cierre_opcional");
+    }
+    return base;
+  })();
   const [seccionActiva, setSeccionActiva] = useState(0);
   const [valores, setValores] = useState(valoresIniciales ?? construirEstadoInicial(secciones));
   const [enviado, setEnviado] = useState(false);
@@ -56,7 +62,7 @@ export default function FormSesionPsicosocial({ remision, sesion, soloLectura = 
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center text-center gap-4">
         <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center text-3xl">✓</div>
-        <h2 className="text-xl font-bold text-gray-900">Sesión registrada</h2>
+        <h2 className="text-xl font-bold text-gray-900">Atención registrada</h2>
         <p className="text-sm text-gray-500 max-w-xs">
           {cerrar
             ? "La sesión fue registrada y la remisión ha sido cerrada."
@@ -81,7 +87,7 @@ export default function FormSesionPsicosocial({ remision, sesion, soloLectura = 
         </button>
         <span>/</span>
         <span className="text-gray-800 font-medium">
-          Registrar sesión {sesion?.numero ?? ""}
+          Registrar atención {sesion?.numero ?? ""}
         </span>
       </div>
 
@@ -236,7 +242,7 @@ export default function FormSesionPsicosocial({ remision, sesion, soloLectura = 
                     onClick={handleSiguiente}
                     className="text-sm bg-violet-600 text-white rounded-lg px-5 py-2 hover:bg-violet-700 transition-colors font-medium"
                   >
-                    {esUltima ? "Guardar sesión ✓" : "Siguiente →"}
+                    {esUltima ? "Guardar atención ✓" : "Siguiente →"}
                   </button>
                 </>
               )}

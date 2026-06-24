@@ -83,7 +83,7 @@ function ModalProgramar({ fechaInicial, horaInicial, psicologaId, onGuardar, onC
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-1">Programar sesión</h2>
+        <h2 className="text-lg font-bold text-gray-900 mb-1">Registrar contacto</h2>
         <p className="text-sm text-gray-500 mb-5">Busca a la paciente por número de identificación o nombre.</p>
 
         {/* Autocomplete */}
@@ -181,7 +181,8 @@ function ModalReunionGrupal({ fechaInicial, horaInicial, onGuardar, onCerrar }) 
       ...PSICOLOGAS.filter((p) => psiSel.has(p.id)).map((p) => ({ nombre: p.nombre, rol: "Psicóloga" })),
       ...TRABAJADORAS_SOCIALES.filter((t) => tsSel.has(t.id)).map((t) => ({ nombre: t.nombre, rol: "Trab. Social" })),
     ];
-    onGuardar({ tema, fecha, hora, participantes });
+    const participantesIds = [...psiSel];
+    onGuardar({ tema, fecha, hora, participantes, participantesIds });
   };
 
   return (
@@ -477,7 +478,7 @@ function ModalAccionSesion({ sesion, onCancelar, onReprogramar, onRegistrar, onC
           <div className="flex flex-col gap-2">
             <button onClick={() => onRegistrar(sesion)}
               className="w-full py-2.5 text-sm rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-medium transition-colors text-left px-4">
-              ✏️ Registrar sesión
+              ✏️ Registrar atención
             </button>
             <button onClick={() => setModo("reprogramar")}
               className="w-full py-2.5 text-sm rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium transition-colors text-left px-4">
@@ -697,9 +698,10 @@ export default function CalendarioPsicosocial() {
     setSesionEnForm({ sesion, remision });
   };
 
-  const sesionesVisibles = sesiones.filter((s) =>
-    s.esReunion ? esSupervisor : s.psicologaId === psiId
-  );
+  const sesionesVisibles = sesiones.filter((s) => {
+    if (s.esReunion) return esSupervisor || (s.participantesIds?.includes(psiId) ?? false);
+    return s.psicologaId === psiId;
+  });
 
   // Navegación
   const irAnterior = () => {
@@ -741,12 +743,13 @@ export default function CalendarioPsicosocial() {
     setModalProgramar(null);
   };
 
-  const handleProgramarReunion = ({ tema, fecha, hora, participantes }) => {
+  const handleProgramarReunion = ({ tema, fecha, hora, participantes, participantesIds }) => {
     const nueva = {
       id: Date.now(),
       esReunion: true,
       tema,
       participantes,
+      participantesIds,
       psicologaId: null,
       fecha, hora,
       tipo: "Reunión grupal",
@@ -868,7 +871,7 @@ export default function CalendarioPsicosocial() {
               onClick={() => setModalProgramar({ fecha: isoFecha(hoy), hora: "09:00" })}
               className="bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
             >
-              + Programar sesión
+              + Registrar contacto
             </button>
           )}
         </div>

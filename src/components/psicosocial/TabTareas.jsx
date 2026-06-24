@@ -17,7 +17,7 @@ const iconoTipo = {
   "Validar remisión":           "🔍",
 };
 
-function ModalValidacion({ onCerrar, onConfirmar }) {
+function ModalValidacion({ criterios, onCerrar, onConfirmar }) {
   const [decision, setDecision] = useState(null); // "valida" | "devuelta"
   const [motivo, setMotivo] = useState("");
 
@@ -25,9 +25,22 @@ function ModalValidacion({ onCerrar, onConfirmar }) {
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
         <h2 className="text-lg font-bold text-gray-900 mb-1">Validar remisión</h2>
-        <p className="text-sm text-gray-500 mb-5">
+        <p className="text-sm text-gray-500 mb-4">
           Revisa si la remisión cumple los criterios de atención psicosocial.
         </p>
+
+        {criterios && criterios.length > 0 && (
+          <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 mb-5">
+            <p className="text-xs font-semibold text-gray-500 mb-2">Criterios reportados por el agente</p>
+            <div className="flex flex-wrap gap-1.5">
+              {criterios.map((c, i) => (
+                <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+                  {c.tipo}{c.subtipo ? ` — ${c.subtipo}` : ""}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="flex gap-3 mb-5">
           <button
@@ -89,10 +102,12 @@ function ModalValidacion({ onCerrar, onConfirmar }) {
   );
 }
 
-function TareaValidacion({ esPsicologo }) {
+function TareaValidacion({ esPsicologo, criterios }) {
   const [estado, setEstado] = useState("Pendiente"); // "Pendiente" | "Completada"
   const [resultado, setResultado] = useState(null);  // { decision, motivo }
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [modalJustificar, setModalJustificar] = useState(false);
+  const [justificacion, setJustificacion] = useState("");
 
   const handleConfirmar = ({ decision, motivo }) => {
     setResultado({ decision, motivo });
@@ -129,6 +144,33 @@ function TareaValidacion({ esPsicologo }) {
             <p className="text-xs text-red-600 mb-1">Motivo: {resultado.motivo}</p>
           )}
           <p className="text-xs text-gray-400">Psicóloga asignada</p>
+
+          {resultado?.decision === "devuelta" && !esPsicologo && (
+            <div className="mt-2 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2.5">
+              <p className="text-xs font-semibold text-orange-700 mb-1">Remisión devuelta</p>
+              <p className="text-xs text-gray-600 mb-2">Motivo: {resultado.motivo}</p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setModalJustificar(true)}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-violet-600 text-white font-medium hover:bg-violet-700"
+                >
+                  Justificar y reenviar
+                </button>
+                <button
+                  onClick={() => setResultado((prev) => ({ ...prev, decision: "descartada" }))}
+                  className="text-xs px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-medium"
+                >
+                  Descartar definitivamente
+                </button>
+              </div>
+            </div>
+          )}
+
+          {resultado?.decision === "descartada" && !esPsicologo && (
+            <div className="mt-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+              <p className="text-xs text-gray-500 italic">Remisión descartada definitivamente.</p>
+            </div>
+          )}
         </div>
 
         {esPsicologo && estado === "Pendiente" && (
@@ -143,9 +185,36 @@ function TareaValidacion({ esPsicologo }) {
 
       {modalAbierto && (
         <ModalValidacion
+          criterios={criterios}
           onCerrar={() => setModalAbierto(false)}
           onConfirmar={handleConfirmar}
         />
+      )}
+
+      {modalJustificar && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+            <h2 className="text-lg font-bold text-gray-900 mb-1">Justificar y reenviar</h2>
+            <p className="text-sm text-gray-500 mb-4">Explica por qué la remisión cumple los criterios.</p>
+            <textarea
+              value={justificacion}
+              onChange={(e) => setJustificacion(e.target.value)}
+              placeholder="Justificación para reenviar la remisión…"
+              rows={3}
+              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white resize-none mb-4"
+            />
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setModalJustificar(false)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">Cancelar</button>
+              <button
+                disabled={!justificacion.trim()}
+                onClick={() => { setResultado(null); setEstado("Pendiente"); setJustificacion(""); setModalJustificar(false); }}
+                className="px-4 py-2 text-sm rounded-lg bg-violet-600 text-white font-medium hover:bg-violet-700 transition-colors disabled:opacity-40"
+              >
+                Reenviar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
@@ -323,7 +392,7 @@ function Lista({ items }) {
   );
 }
 
-export default function TabTareas({ tareas, esSupervisor, esPsicologo }) {
+export default function TabTareas({ tareas, esSupervisor, esPsicologo, criterios }) {
   const pendientes  = tareas.filter((t) => t.estado !== "Completada");
   const completadas = tareas.filter((t) => t.estado === "Completada");
 
@@ -337,7 +406,7 @@ export default function TabTareas({ tareas, esSupervisor, esPsicologo }) {
           Pendientes <span className="text-yellow-600">({totalPendientes})</span>
         </p>
         <div className="space-y-3">
-          <TareaValidacion esPsicologo={esPsicologo} />
+          <TareaValidacion esPsicologo={esPsicologo} criterios={criterios} />
           <TareaConsentimiento esPsicologo={esPsicologo} />
           {pendientes.length > 0 && <Lista items={pendientes} />}
         </div>

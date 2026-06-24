@@ -17,11 +17,13 @@ const TABS = [
 ];
 
 const ESTADOS_REMISION = {
-  "Pendiente asignación": "bg-yellow-100 text-yellow-700 border-yellow-200",
-  "En proceso":           "bg-blue-100 text-blue-700 border-blue-200",
-  "Cerrada":              "bg-green-100 text-green-700 border-green-200",
-  "Cerrada sin contacto": "bg-gray-100 text-gray-600 border-gray-200",
-  "Descartada":           "bg-red-100 text-red-700 border-red-200",
+  "Pendiente asignación":           "bg-yellow-100 text-yellow-700 border-yellow-200",
+  "Abierto":                        "bg-blue-100 text-blue-700 border-blue-200",
+  "En gestión":                     "bg-indigo-100 text-indigo-700 border-indigo-200",
+  "En devolución":                  "bg-orange-100 text-orange-700 border-orange-200",
+  "Conclusión del ciclo":           "bg-green-100 text-green-700 border-green-200",
+  "Conclusión sin contacto (3×3)":  "bg-gray-100 text-gray-600 border-gray-200",
+  "Descartada":                     "bg-red-100 text-red-700 border-red-200",
 };
 
 const ROLES = ["Psicóloga", "Supervisor", "Otro equipo"];
@@ -103,6 +105,12 @@ export default function DetalleRemisionPsicosocial({ remision: remisionInicial, 
                     Intérprete
                   </span>
                 )}
+                <button
+                  onClick={() => navigate(`/casos/${remision.caso.id}`)}
+                  className="text-xs text-violet-600 hover:text-violet-800 font-medium transition-colors"
+                >
+                  Ver expediente completo →
+                </button>
               </div>
               <p className="text-sm text-gray-500 mt-0.5">
                 {remision.caso.docNumero} &nbsp;·&nbsp; {remision.caso.telefono} &nbsp;·&nbsp; {remision.caso.municipio}
@@ -210,10 +218,11 @@ export default function DetalleRemisionPsicosocial({ remision: remisionInicial, 
                   valoresIniciales: sesionesData[sesion.id] ?? null,
                 })
               }
-              onCerrarRemision={() => setRemision((r) => ({ ...r, estado: "Cerrada sin contacto" }))}
+              onCerrarRemision={() => setRemision((r) => ({ ...r, estado: "Conclusión sin contacto (3×3)" }))}
+              onCambiarEstado={(nuevoEstado) => setRemision((r) => ({ ...r, estado: nuevoEstado }))}
             />
           )}
-          {tabActiva === "tareas"   && <TabTareas tareas={detalle.tareas} esPsicologo={esPsicologo} />}
+          {tabActiva === "tareas"   && <TabTareas tareas={detalle.tareas} esPsicologo={esPsicologo} esSupervisor={esSupervisor} criterios={remision.criterios} />}
           {tabActiva === "timeline" && <TabTimelineRemision timeline={detalle.timeline} />}
         </div>
       </div>

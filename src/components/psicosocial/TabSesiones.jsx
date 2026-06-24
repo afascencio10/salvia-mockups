@@ -415,7 +415,7 @@ function ContactoCard({ contacto, esPsicologo, sesionData, onRegistrarSesion, on
 // ── Tab principal ─────────────────────────────────────────────────────────────
 export default function TabSesiones({
   detalle, contactos, sesionesData = {}, esPsicologo,
-  onNuevoContacto, onUpdateContacto, onRegistrarSesion, onVerSesion, onCerrarRemision,
+  onNuevoContacto, onUpdateContacto, onRegistrarSesion, onVerSesion, onCerrarRemision, onCambiarEstado,
 }) {
   const [intentos,      setIntentos]      = useState(detalle.intentos ?? []);
   const [modalContacto, setModalContacto] = useState(false);
@@ -427,6 +427,10 @@ export default function TabSesiones({
 
   const handleGuardarContacto = (contacto) => {
     onNuevoContacto?.(contacto);
+    const esExitoso = contacto.resultado !== "intento";
+    if (esExitoso && contactos.length === 0) {
+      onCambiarEstado?.("En gestión");
+    }
     setModalContacto(false);
   };
 
