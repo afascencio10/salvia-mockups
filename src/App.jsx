@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Routes, Route, Navigate, NavLink, useNavigate, useParams, Outlet } from "react-router-dom";
+import { Routes, Route, Navigate, NavLink, useNavigate, useParams, Outlet, useOutletContext } from "react-router-dom";
 import TablaCasos from "./components/TablaCasos";
 import DetalleCaso from "./components/DetalleCaso";
 import MisSeguimientos from "./components/MisSeguimientos";
@@ -16,36 +16,64 @@ import RemisionesMedidas from "./components/RemisionesMedidas";
 import MisRemisionesMedidas from "./components/MisRemisionesMedidas";
 import MedidasEmergenciaEnlace from "./components/MedidasEmergenciaEnlace";
 import DetalleMedidaEmergencia from "./components/DetalleMedidaEmergencia";
+import DetalleEntidad from "./components/DetalleEntidad";
+import BarrerasDepartamento from "./components/BarrerasDepartamento";
+import CasosEntidad from "./components/CasosEntidad";
+import MisTareasEntidad from "./components/MisTareasEntidad";
+import ReportarCaso from "./components/ReportarCaso";
+import FormRegistroCaso from "./components/FormRegistroCaso";
+import DirectorioEntidades from "./components/DirectorioEntidades";
 import { remisionesMedidas } from "./data/remisionesMedidasData";
 import { casos } from "./data/casos";
 import { detallesPorCaso, generarDetalleGenerico } from "./data/detalleCaso";
 import { remisiones } from "./data/remisionesPsicosocialData";
+import { entidadesPorCaso, generarEntidadesGenerico } from "./data/entidadesData";
 
-const STATS = [
-  { label: "Total casos",   getValue: (d) => d.length,                                                  color: "text-gray-800",   bg: "bg-white"     },
-  { label: "Nivel crítico", getValue: (d) => d.filter((c) => c.nivelRiesgo === "Crítico").length,       color: "text-red-700",    bg: "bg-red-50"    },
-  { label: "Nivel alto",    getValue: (d) => d.filter((c) => c.nivelRiesgo === "Alto").length,          color: "text-orange-700", bg: "bg-orange-50" },
-  { label: "Casos activos", getValue: (d) => d.filter((c) => c.estadoCaso === "Activo").length,         color: "text-blue-700",   bg: "bg-blue-50"   },
+const ROL_TODOS = "Todos";
+
+const ROLES_SIDEBAR = [
+  ROL_TODOS,
+  "Supervisor",
+  "Agente de Seguimiento",
+  "Enlace Territorial",
+  "Entidad",
+  "Agente de Notificaciones",
+  "Abogado",
+  "Psicóloga / Trabajadora Social",
+  "Agente de Medidas",
+  "Cruz Roja",
 ];
 
 const NAV_ITEMS = [
-  { to: "/casos",                 label: "Casos reportados",      icon: "⊞" },
-  { to: "/seguimientos-area",     label: "Seguimientos área",     icon: "📊" },
-  { to: "/mis-seguimientos",      label: "Mis seguimientos",      icon: "📞" },
-  { to: "/notificaciones-salvia",      label: "Notificaciones Salvia",         icon: "🔔" },
-  { to: "/mis-barreras",               label: "Mis Barreras",                  icon: "🚧" },
-  { to: "/remisiones-psicosocial",     label: "Remisiones Psicosocial",        icon: "🧠" },
-  { to: "/mis-remisiones-psicosocial", label: "Mis Remisiones Psicosocial",    icon: "🫂" },
-  { to: "/calendario-psicosocial",     label: "Calendario Psicosocial",        icon: "📅" },
-  { to: "/remisiones-medidas",         label: "Remisiones Medidas",            icon: "🛡️" },
-  { to: "/mis-remisiones-medidas",     label: "Mis Remisiones Medidas",        icon: "🗂️" },
-  { to: "/medidas-enlace-territorial", label: "Medidas Territorial",           icon: "🗺️" },
+  { to: "/casos",                 label: "Casos reportados",      icon: "⊞", roles: ["Supervisor", "Agente de Seguimiento"] },
+  { to: "/registro-caso",              label: "Registro de Caso",              icon: "📝", roles: ["Supervisor", "Agente de Seguimiento"] },
+  { to: "/reportar-caso",              label: "Reportar Caso",                 icon: "🚩", roles: ["Enlace Territorial"] },
+  { to: "/seguimientos-area",     label: "Seguimientos área",     icon: "📊", roles: ["Supervisor"] },
+  { to: "/mis-seguimientos",      label: "Mis seguimientos",      icon: "📞", roles: ["Agente de Seguimiento"] },
+  { to: "/notificaciones-salvia",      label: "Notificaciones Salvia",         icon: "🔔", roles: ["Agente de Seguimiento", "Agente de Notificaciones", "Abogado"] },
+  { to: "/mis-barreras",               label: "Mis Barreras",                  icon: "🚧", roles: ["Enlace Territorial"] },
+  { to: "/barreras-departamento",      label: "Barreras Departamento",         icon: "🏙️", roles: ["Enlace Territorial"] },
+  { to: "/remisiones-psicosocial",     label: "Remisiones Psicosocial",        icon: "🧠", roles: ["Supervisor"] },
+  { to: "/mis-remisiones-psicosocial", label: "Mis Remisiones Psicosocial",    icon: "🫂", roles: ["Psicóloga / Trabajadora Social"] },
+  { to: "/calendario-psicosocial",     label: "Calendario Psicosocial",        icon: "📅", roles: ["Psicóloga / Trabajadora Social"] },
+  { to: "/remisiones-medidas",         label: "Remisiones Medidas",            icon: "🛡️", roles: ["Supervisor", "Cruz Roja"] },
+  { to: "/mis-remisiones-medidas",     label: "Mis Remisiones Medidas",        icon: "🗂️", roles: ["Agente de Medidas"] },
+  { to: "/medidas-enlace-territorial", label: "Medidas Territorial",           icon: "🗺️", roles: ["Enlace Territorial"] },
+  { to: "/casos-entidad",              label: "Casos Entidad",                 icon: "🏢", roles: ["Entidad"] },
+  { to: "/mis-tareas-entidad",         label: "Mis Tareas Entidad",            icon: "📥", roles: ["Entidad"] },
+  { to: "/directorio-entidades",       label: "Directorio de Entidades",       icon: "📍", roles: ["Enlace Territorial", "Agente de Seguimiento"] },
 ];
 
 // ── Layout (sidebar + main) ──────────────────────────────────────────────────
 function Layout() {
   const [sidebarAbierto, setSidebarAbierto] = useState(true);
+  const [casosReportados, setCasosReportados] = useState([]);
+  const [rolFiltro, setRolFiltro] = useState(ROL_TODOS);
   const SIDEBAR_W = sidebarAbierto ? "w-60" : "w-14";
+
+  const itemsVisibles = rolFiltro === ROL_TODOS
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter((item) => item.roles.includes(rolFiltro));
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
@@ -76,8 +104,26 @@ function Layout() {
           </div>
         )}
 
+        {sidebarAbierto && (
+          <div className="px-3 py-3 border-b border-gray-100 flex-shrink-0">
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">
+              Filtrar por rol
+            </label>
+            <select
+              value={rolFiltro}
+              onChange={(e) => setRolFiltro(e.target.value)}
+              className="w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white text-gray-700"
+            >
+              {ROLES_SIDEBAR.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+        )}
+
         <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-          {NAV_ITEMS.map((item) => (
+          {itemsVisibles.length === 0 && (
+            <p className="px-2.5 py-2 text-xs text-gray-400 italic">Este rol no tiene pantallas en el Sidebar.</p>
+          )}
+          {itemsVisibles.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -110,7 +156,7 @@ function Layout() {
       </aside>
 
       <main className={`transition-all duration-200 p-8 ${sidebarAbierto ? "ml-60" : "ml-14"}`}>
-        <Outlet />
+        <Outlet context={{ casosReportados, setCasosReportados }} />
       </main>
     </div>
   );
@@ -120,29 +166,22 @@ function Layout() {
 
 function CasosPage() {
   const navigate = useNavigate();
+  const { casosReportados } = useOutletContext();
+  const todosCasos = [...casos, ...casosReportados];
   return (
     <>
-      <div className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Casos reportados</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Registro de mujeres en situación de riesgo — actualizado al 30 de marzo 2026
-          </p>
-        </div>
-        <button className="bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-          + Nuevo caso
+      <div className="mb-6 bg-gray-50 rounded-2xl px-8 py-6 flex items-center justify-between">
+        <h1 className="text-3xl font-bold text-violet-700">Lista de casos</h1>
+        <button
+          onClick={() => navigate("/reportar-caso")}
+          className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold pl-5 pr-2 py-2 rounded-full transition-colors"
+        >
+          Crear Nuevo caso
+          <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-base leading-none">+</span>
         </button>
       </div>
-      <div className="grid grid-cols-4 gap-4 mb-8">
-        {STATS.map((stat) => (
-          <div key={stat.label} className={`${stat.bg} border border-gray-200 rounded-xl px-5 py-4`}>
-            <p className="text-xs text-gray-500 mb-1">{stat.label}</p>
-            <p className={`text-3xl font-bold ${stat.color}`}>{stat.getValue(casos)}</p>
-          </div>
-        ))}
-      </div>
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-        <TablaCasos datos={casos} onVerCaso={(caso) => navigate(`/casos/${caso.id}`)} />
+        <TablaCasos datos={todosCasos} onVerCaso={(caso) => navigate(`/casos/${caso.id}`)} />
       </div>
     </>
   );
@@ -151,7 +190,8 @@ function CasosPage() {
 function DetalleCasoPage() {
   const { casoId } = useParams();
   const navigate = useNavigate();
-  const caso = casos.find((c) => c.id === casoId);
+  const { casosReportados } = useOutletContext();
+  const caso = [...casos, ...casosReportados].find((c) => c.id === casoId);
 
   if (!caso) return <p className="text-gray-500">Caso no encontrado.</p>;
 
@@ -160,6 +200,51 @@ function DetalleCasoPage() {
       caso={caso}
       onVolver={() => navigate("/casos")}
       onVerDetalleBarrera={(barrera) => navigate(`/casos/${casoId}/barreras/${barrera.id}`)}
+      onVerDetalleEntidad={(entidad) => navigate(`/casos/${casoId}/entidades/${entidad.id}`)}
+    />
+  );
+}
+
+function ReportarCasoPage() {
+  const navigate = useNavigate();
+  const { casosReportados, setCasosReportados } = useOutletContext();
+
+  const handleGuardar = (datos) => {
+    const nuevoCaso = {
+      ...datos,
+      id: `SAL-${String(casos.length + casosReportados.length + 1).padStart(3, "0")}`,
+    };
+    setCasosReportados((prev) => [...prev, nuevoCaso]);
+    return nuevoCaso;
+  };
+
+  return (
+    <ReportarCaso
+      onGuardar={handleGuardar}
+      onVerCaso={(casoId) => navigate(`/casos/${casoId}`)}
+      onVolver={() => navigate(-1)}
+    />
+  );
+}
+
+function RegistroCasoPage() {
+  const navigate = useNavigate();
+  const { casosReportados, setCasosReportados } = useOutletContext();
+
+  const handleGuardar = (datos) => {
+    const nuevoCaso = {
+      ...datos,
+      id: `SAL-${String(casos.length + casosReportados.length + 1).padStart(3, "0")}`,
+    };
+    setCasosReportados((prev) => [...prev, nuevoCaso]);
+    return nuevoCaso;
+  };
+
+  return (
+    <FormRegistroCaso
+      onGuardar={handleGuardar}
+      onVerCaso={(casoId) => navigate(`/casos/${casoId}`)}
+      onVolver={() => navigate("/casos")}
     />
   );
 }
@@ -183,12 +268,65 @@ function DetalleBarreraPage() {
   );
 }
 
+function DetalleEntidadPage() {
+  const { casoId, entidadId } = useParams();
+  const navigate = useNavigate();
+
+  const caso = casos.find((c) => c.id === casoId);
+  const entidades = entidadesPorCaso[casoId] ?? generarEntidadesGenerico();
+  const entidad = entidades.find((e) => String(e.id) === entidadId);
+
+  if (!caso || !entidad) return <p className="text-gray-500">Entidad no encontrada.</p>;
+
+  const detalleCasoData = detallesPorCaso[casoId] ?? generarDetalleGenerico(caso);
+
+  return (
+    <DetalleEntidad
+      entidad={entidad}
+      caso={caso}
+      barreras={detalleCasoData.derivaciones.barreras}
+      onVolver={() => navigate(`/casos/${casoId}`)}
+      onVerDetalleBarrera={(barrera) => navigate(`/casos/${casoId}/barreras/${barrera.id}`)}
+    />
+  );
+}
+
 function MisBarrerasPage() {
   const navigate = useNavigate();
   return (
     <MisBarreras
       onVerCaso={(casoId) => navigate(`/casos/${casoId}`)}
       onVerBarrera={(barrera, casoId) => navigate(`/casos/${casoId}/barreras/${barrera.id}`)}
+    />
+  );
+}
+
+function BarrerasDepartamentoPage() {
+  const navigate = useNavigate();
+  return (
+    <BarrerasDepartamento
+      onVerCaso={(casoId) => navigate(`/casos/${casoId}`)}
+      onVerBarrera={(barrera, casoId) => navigate(`/casos/${casoId}/barreras/${barrera.id}`)}
+    />
+  );
+}
+
+function CasosEntidadPage() {
+  const navigate = useNavigate();
+  return (
+    <CasosEntidad
+      onVerCaso={(casoId) => navigate(`/casos/${casoId}`)}
+      onVerDetalleEntidad={(entidad, casoId) => navigate(`/casos/${casoId}/entidades/${entidad.id}`)}
+    />
+  );
+}
+
+function MisTareasEntidadPage() {
+  const navigate = useNavigate();
+  return (
+    <MisTareasEntidad
+      onVerCaso={(casoId) => navigate(`/casos/${casoId}`)}
+      onVerDetalleEntidad={(entidad, casoId) => navigate(`/casos/${casoId}/entidades/${entidad.id}`)}
     />
   );
 }
@@ -231,12 +369,16 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/mis-seguimientos" replace />} />
         <Route path="/casos" element={<CasosPage />} />
+        <Route path="/reportar-caso" element={<ReportarCasoPage />} />
+        <Route path="/registro-caso" element={<RegistroCasoPage />} />
         <Route path="/casos/:casoId" element={<DetalleCasoPage />} />
         <Route path="/casos/:casoId/barreras/:barreraId" element={<DetalleBarreraPage />} />
+        <Route path="/casos/:casoId/entidades/:entidadId" element={<DetalleEntidadPage />} />
         <Route path="/seguimientos-area" element={<SeguimientosArea />} />
         <Route path="/mis-seguimientos" element={<MisSeguimientos />} />
         <Route path="/notificaciones-salvia" element={<NotificacionesSalvia />} />
         <Route path="/mis-barreras" element={<MisBarrerasPage />} />
+        <Route path="/barreras-departamento" element={<BarrerasDepartamentoPage />} />
         <Route path="/remisiones-psicosocial" element={<RemisionesPsicosocial />} />
         <Route path="/remisiones-psicosocial/duplas" element={<AdministrarDuplas />} />
         <Route path="/mis-remisiones-psicosocial" element={<MisRemisionesPsicosocial />} />
@@ -246,6 +388,9 @@ export default function App() {
         <Route path="/mis-remisiones-medidas" element={<MisRemisionesMedidas />} />
         <Route path="/medidas-enlace-territorial" element={<MedidasEmergenciaEnlace />} />
         <Route path="/medidas-emergencia/:medidaId" element={<DetalleMedidaEmergenciaPage />} />
+        <Route path="/casos-entidad" element={<CasosEntidadPage />} />
+        <Route path="/mis-tareas-entidad" element={<MisTareasEntidadPage />} />
+        <Route path="/directorio-entidades" element={<DirectorioEntidades />} />
         <Route path="*" element={<Navigate to="/mis-seguimientos" replace />} />
       </Route>
     </Routes>

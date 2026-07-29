@@ -1,153 +1,274 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import BadgeRiesgo from "./BadgeRiesgo";
 import BadgeEstado from "./BadgeEstado";
+import { detallesPorCaso, generarDetalleGenerico } from "../data/detalleCaso";
 
-const COLUMNAS = [
-  { key: "id", label: "ID" },
-  { key: "nombre", label: "Nombre" },
-  { key: "edad", label: "Edad" },
-  { key: "municipio", label: "Municipio" },
-  { key: "departamento", label: "Departamento" },
-  { key: "fechaReporte", label: "Fecha reporte" },
-  { key: "nivelRiesgo", label: "Nivel de riesgo" },
-  { key: "estadoCaso", label: "Estado" },
-  { key: "agresor", label: "Tipo agresor" },
-  { key: "denunciasAnteriores", label: "Denuncias" },
-  { key: "responsable", label: "Responsable" },
+const RIESGO_RANK = { "Bajo": 1, "Medio": 2, "Alto": 3, "Crítico": 4 };
+
+const ORDEN_OPCIONES = [
+  { id: "fecha-desc",  label: "Fecha de registro DESC" },
+  { id: "fecha-asc",   label: "Fecha de registro ASC" },
+  { id: "nombre-asc",  label: "Nombre (A-Z)" },
+  { id: "nombre-desc", label: "Nombre (Z-A)" },
+  { id: "riesgo-desc", label: "Nivel de riesgo (mayor a menor)" },
+  { id: "riesgo-asc",  label: "Nivel de riesgo (menor a mayor)" },
 ];
 
+const hoy = new Date();
+const hace7Dias = new Date(hoy);
+hace7Dias.setDate(hoy.getDate() - 7);
+
+function formatearFecha(fechaIso) {
+  if (!fechaIso) return null;
+  const [y, m, d] = fechaIso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function derivarDatos(caso) {
+  const detalle = detallesPorCaso[caso.id] ?? generarDetalleGenerico(caso);
+  const barrerasAbiertas = detalle.derivaciones.barreras.filter((b) => b.estado !== "Resuelto");
+  const sectores = [...new Set(barrerasAbiertas.map((b) => b.sector))];
+
+  const seguimientosEjecutados = detalle.seguimientos.filter((s) => s.ejecutado).length;
+  const proximoSeguimiento = detalle.seguimientos
+    .filter((s) => !s.ejecutado)
+    .sort((a, b) => new Date(a.fecha) - new Date(b.fecha))[0]?.fecha ?? null;
+
+  return {
+    tieneBarrerasAbiertas: barrerasAbiertas.length > 0,
+    barrerasTexto: barrerasAbiertas.length > 0 ? `Abierta → Sector: ${sectores.join(", ")}` : null,
+    seguimientosEjecutados,
+    proximoSeguimiento,
+  };
+}
+
 export default function TablaCasos({ datos, onVerCaso }) {
-  const [busqueda, setBusqueda] = useState("");
+  const [soloNuevos, setSoloNuevos] = useState(false);
   const [filtroRiesgo, setFiltroRiesgo] = useState("Todos");
   const [filtroEstado, setFiltroEstado] = useState("Todos");
-  const [ordenCol, setOrdenCol] = useState("fechaReporte");
-  const [ordenDir, setOrdenDir] = useState("desc");
+  const [filtroEquipo, setFiltroEquipo] = useState("Todos");
+  const [filtroSeguimientos, setFiltroSeguimientos] = useState("Todos");
+  const [filtroPersona, setFiltroPersona] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroBarreras, setFiltroBarreras] = useState("Todos");
+  const [orden, setOrden] = useState("fecha-desc");
 
-  const filtrados = datos
+  const conDerivados = useMemo(
+    () => datos.map((caso) => ({ ...caso, ...derivarDatos(caso) })),
+    [datos]
+  );
+
+  const equiposDisponibles = useMemo(
+    () => [...new Set(datos.map((c) => c.equipo).filter(Boolean))],
+    [datos]
+  );
+
+  const filtrados = conDerivados
     .filter((c) => {
-      const texto = busqueda.toLowerCase();
+      const texto = busqueda.trim().toLowerCase();
       const coincideTexto =
-        c.nombre.toLowerCase().includes(texto) ||
-        c.municipio.toLowerCase().includes(texto) ||
-        c.id.toLowerCase().includes(texto) ||
-        c.responsable.toLowerCase().includes(texto);
+        !texto ||
+        c.docNumero?.toLowerCase().includes(texto) ||
+        c.telefono?.toLowerCase().includes(texto) ||
+        c.nombre.toLowerCase().includes(texto);
       const coincideRiesgo = filtroRiesgo === "Todos" || c.nivelRiesgo === filtroRiesgo;
       const coincideEstado = filtroEstado === "Todos" || c.estadoCaso === filtroEstado;
-      return coincideTexto && coincideRiesgo && coincideEstado;
+      const coincideEquipo = filtroEquipo === "Todos" || c.equipo === filtroEquipo;
+      const coincidePersona = !filtroPersona.trim() || c.responsable.toLowerCase().includes(filtroPersona.trim().toLowerCase());
+      const coincideBarreras =
+        filtroBarreras === "Todos" ||
+        (filtroBarreras === "con" && c.tieneBarrerasAbiertas) ||
+        (filtroBarreras === "sin" && !c.tieneBarrerasAbiertas);
+      const coincideSeguimientos =
+        filtroSeguimientos === "Todos" ||
+        (filtroSeguimientos === "0" && c.seguimientosEjecutados === 0) ||
+        (filtroSeguimientos === "1-2" && c.seguimientosEjecutados >= 1 && c.seguimientosEjecutados <= 2) ||
+        (filtroSeguimientos === "3+" && c.seguimientosEjecutados >= 3);
+      const coincideNuevo = !soloNuevos || new Date(c.fechaReporte) >= hace7Dias;
+      return (
+        coincideTexto && coincideRiesgo && coincideEstado && coincideEquipo &&
+        coincidePersona && coincideBarreras && coincideSeguimientos && coincideNuevo
+      );
     })
     .sort((a, b) => {
-      let valA = a[ordenCol];
-      let valB = b[ordenCol];
-      if (typeof valA === "string") valA = valA.toLowerCase();
-      if (typeof valB === "string") valB = valB.toLowerCase();
-      if (valA < valB) return ordenDir === "asc" ? -1 : 1;
-      if (valA > valB) return ordenDir === "asc" ? 1 : -1;
-      return 0;
+      switch (orden) {
+        case "fecha-asc":   return new Date(a.fechaReporte) - new Date(b.fechaReporte);
+        case "fecha-desc":  return new Date(b.fechaReporte) - new Date(a.fechaReporte);
+        case "nombre-asc":  return a.nombre.localeCompare(b.nombre);
+        case "nombre-desc": return b.nombre.localeCompare(a.nombre);
+        case "riesgo-asc":  return (RIESGO_RANK[a.nivelRiesgo] ?? 0) - (RIESGO_RANK[b.nivelRiesgo] ?? 0);
+        case "riesgo-desc": return (RIESGO_RANK[b.nivelRiesgo] ?? 0) - (RIESGO_RANK[a.nivelRiesgo] ?? 0);
+        default: return 0;
+      }
     });
 
-  const toggleOrden = (col) => {
-    if (ordenCol === col) {
-      setOrdenDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setOrdenCol(col);
-      setOrdenDir("asc");
-    }
-  };
-
-  const iconOrden = (col) => {
-    if (ordenCol !== col) return <span className="text-gray-300 ml-1">↕</span>;
-    return <span className="text-violet-600 ml-1">{ordenDir === "asc" ? "↑" : "↓"}</span>;
-  };
+  const inputBase = "w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white";
+  const labelBase = "block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5";
 
   return (
     <div className="space-y-4">
-      {/* Filtros */}
-      <div className="flex flex-wrap gap-3 items-center">
-        <div className="relative flex-1 min-w-[200px]">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
-          <input
-            type="text"
-            placeholder="Buscar por nombre, municipio, ID..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400"
-          />
+      {/* Filtros — fila 1 */}
+      <div className="flex flex-wrap items-end gap-3">
+        <button
+          type="button"
+          onClick={() => setSoloNuevos((v) => !v)}
+          className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+            soloNuevos ? "bg-violet-600 border-violet-600 text-white" : "border-violet-300 text-violet-700 hover:bg-violet-50"
+          }`}
+        >
+          Casos nuevos
+        </button>
+
+        <div className="w-40">
+          <label className={labelBase}>Nivel de riesgo</label>
+          <select value={filtroRiesgo} onChange={(e) => setFiltroRiesgo(e.target.value)} className={inputBase}>
+            <option value="Todos">Todos / Todas</option>
+            <option value="Crítico">Crítico</option>
+            <option value="Alto">Alto</option>
+            <option value="Medio">Medio</option>
+            <option value="Bajo">Bajo</option>
+          </select>
         </div>
 
-        <select
-          value={filtroRiesgo}
-          onChange={(e) => setFiltroRiesgo(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"
-        >
-          <option value="Todos">Todos los riesgos</option>
-          <option value="Crítico">Crítico</option>
-          <option value="Alto">Alto</option>
-          <option value="Medio">Medio</option>
-          <option value="Bajo">Bajo</option>
-        </select>
+        <div className="w-44">
+          <label className={labelBase}>Estado del caso</label>
+          <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className={inputBase}>
+            <option value="Todos">Todos / Todas</option>
+            <option value="Activo">Activo</option>
+            <option value="En seguimiento">En seguimiento</option>
+            <option value="Cerrado">Cerrado</option>
+          </select>
+        </div>
 
-        <select
-          value={filtroEstado}
-          onChange={(e) => setFiltroEstado(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"
-        >
-          <option value="Todos">Todos los estados</option>
-          <option value="Activo">Activo</option>
-          <option value="En seguimiento">En seguimiento</option>
-          <option value="Cerrado">Cerrado</option>
-        </select>
+        <div className="w-40">
+          <label className={labelBase}>Por equipo</label>
+          <select value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)} className={inputBase}>
+            <option value="Todos">Todos / Todas</option>
+            {equiposDisponibles.map((eq) => <option key={eq} value={eq}>{eq}</option>)}
+          </select>
+        </div>
 
-        <span className="text-sm text-gray-500 ml-auto">
-          {filtrados.length} caso{filtrados.length !== 1 ? "s" : ""}
-        </span>
+        <div className="w-48">
+          <label className={labelBase}>Seguimientos ejecutados</label>
+          <select value={filtroSeguimientos} onChange={(e) => setFiltroSeguimientos(e.target.value)} className={inputBase}>
+            <option value="Todos">Todos / Todas</option>
+            <option value="0">0</option>
+            <option value="1-2">1 - 2</option>
+            <option value="3+">3 o más</option>
+          </select>
+        </div>
+
+        <div className="w-44">
+          <label className={labelBase}>Persona asignada</label>
+          <input
+            type="text"
+            value={filtroPersona}
+            onChange={(e) => setFiltroPersona(e.target.value)}
+            placeholder="Persona asignada"
+            className={inputBase}
+          />
+        </div>
       </div>
+
+      {/* Filtros — fila 2 */}
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex-1 min-w-[240px]">
+          <label className={labelBase}>Buscar por documento o teléfono</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
+            <input
+              type="text"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por documento o teléfono"
+              className={`${inputBase} pl-9`}
+            />
+          </div>
+        </div>
+
+        <div className="w-44">
+          <label className={labelBase}>Barreras</label>
+          <select value={filtroBarreras} onChange={(e) => setFiltroBarreras(e.target.value)} className={inputBase}>
+            <option value="Todos">Todos / Todas</option>
+            <option value="con">Con barreras abiertas</option>
+            <option value="sin">Sin barreras abiertas</option>
+          </select>
+        </div>
+
+        <div className="w-64 ml-auto">
+          <label className={labelBase}>Ordenar por</label>
+          <select
+            value={orden}
+            onChange={(e) => setOrden(e.target.value)}
+            className={`${inputBase} border-violet-300 text-violet-700 font-medium`}
+          >
+            {ORDEN_OPCIONES.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <p className="text-sm text-gray-500">
+        {filtrados.length} caso{filtrados.length !== 1 ? "s" : ""}
+      </p>
 
       {/* Tabla */}
       <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
         <table className="w-full text-sm text-left">
-          <thead className="bg-gray-50 border-b border-gray-200">
+          <thead className="bg-violet-50 border-b border-violet-100">
             <tr>
-              {COLUMNAS.map((col) => (
-                <th
-                  key={col.key}
-                  onClick={() => toggleOrden(col.key)}
-                  className="px-4 py-3 font-semibold text-gray-600 whitespace-nowrap cursor-pointer hover:bg-gray-100 select-none"
-                >
-                  {col.label}
-                  {iconOrden(col.key)}
-                </th>
-              ))}
-              <th className="px-4 py-3 font-semibold text-gray-600 whitespace-nowrap">Acciones</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Víctima</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Estado caso</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Fecha de registro</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Nivel de riesgo</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Equipo</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Persona asignada</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Barreras</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Próximo seguimiento</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Seguimientos ejecutados</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {filtrados.length === 0 ? (
               <tr>
-                <td colSpan={COLUMNAS.length + 1} className="text-center py-10 text-gray-400">
+                <td colSpan={10} className="text-center py-10 text-gray-400">
                   No se encontraron casos con los filtros aplicados.
                 </td>
               </tr>
             ) : (
               filtrados.map((caso) => (
-                <tr key={caso.id} className="hover:bg-violet-50 transition-colors">
-                  <td className="px-4 py-3 font-mono text-xs text-gray-500">{caso.id}</td>
-                  <td className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{caso.nombre}</td>
-                  <td className="px-4 py-3 text-gray-700">{caso.edad}</td>
-                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{caso.municipio}</td>
-                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{caso.departamento}</td>
-                  <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{caso.fechaReporte}</td>
-                  <td className="px-4 py-3">
-                    <BadgeRiesgo nivel={caso.nivelRiesgo} />
+                <tr key={caso.id} className="hover:bg-violet-50/60 transition-colors">
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <p className="font-semibold text-gray-900">{caso.nombre}</p>
+                    <p className="text-xs text-gray-400">Doc: {caso.docNumero} · Tel: {caso.telefono}</p>
                   </td>
                   <td className="px-4 py-3">
                     <BadgeEstado estado={caso.estadoCaso} />
                   </td>
-                  <td className="px-4 py-3 text-gray-700">{caso.agresor}</td>
-                  <td className="px-4 py-3 text-center text-gray-700">{caso.denunciasAnteriores}</td>
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatearFecha(caso.fechaReporte)}</td>
+                  <td className="px-4 py-3">
+                    <BadgeRiesgo nivel={caso.nivelRiesgo} />
+                  </td>
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{caso.equipo ?? "—"}</td>
                   <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{caso.responsable}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <button onClick={() => onVerCaso(caso)} className="text-xs text-violet-600 hover:underline font-medium mr-3">Ver</button>
-                    <button className="text-xs text-gray-500 hover:underline font-medium">Editar</button>
+                    {caso.barrerasTexto ? (
+                      <span className="text-orange-600 font-medium text-xs">{caso.barrerasTexto}</span>
+                    ) : (
+                      <span className="text-gray-300">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-gray-800 whitespace-nowrap">
+                    {formatearFecha(caso.proximoSeguimiento) ?? "—"}
+                  </td>
+                  <td className="px-4 py-3 text-gray-700">{caso.seguimientosEjecutados}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <button
+                      onClick={() => onVerCaso(caso)}
+                      className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-3 py-2 rounded-full transition-colors"
+                    >
+                      📚 Detalle del caso
+                    </button>
                   </td>
                 </tr>
               ))

@@ -16,13 +16,13 @@ import { detallesPorCaso, generarDetalleGenerico } from "../data/detalleCaso";
 const TABS = [
   { id: "info",         label: "Info General",  icono: "👤" },
   { id: "derivaciones", label: "Derivaciones",   icono: "↗️" },
-  { id: "barreras",     label: "Barreras",       icono: "⚠️" },
+  { id: "barreras",     label: "Gestión institucional", icono: "🏛️" },
   { id: "seguimientos", label: "Seguimientos",   icono: "📞" },
   { id: "tareas",       label: "Tareas",         icono: "✅" },
   { id: "timeline",     label: "Timeline",       icono: "📋" },
 ];
 
-export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera }) {
+export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera, onVerDetalleEntidad }) {
   const [tabActiva, setTabActiva] = useState(caso._initialTab ?? "info");
   const [modalAbierto, setModalAbierto] = useState(false);
   const [seguimientoAReasignar, setSeguimientoAReasignar] = useState(null);
@@ -211,6 +211,8 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera }) {
             <TabBarreras
               barreras={detalle.derivaciones.barreras}
               onVerDetalle={(barrera) => onVerDetalleBarrera?.(barrera)}
+              onVerDetalleEntidad={(entidad) => onVerDetalleEntidad?.(entidad)}
+              casoId={caso.id}
             />
           )}
           {tabActiva === "seguimientos" && (

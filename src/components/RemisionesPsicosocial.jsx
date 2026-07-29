@@ -188,7 +188,7 @@ export default function RemisionesPsicosocial() {
     });
   }, [remisiones, filtroDoc, filtroTel, filtroEstado, filtroPsi, filtroDupla, filtroSesiones, filtroRiesgo, filtroEquipo]);
 
-  const stats = calcStats(remisiones);
+  const stats = calcStats(remisionesFiltradas);
   const todasSeleccionadas = remisionesFiltradas.length > 0 && remisionesFiltradas.every((r) => seleccionadas.has(r.id));
 
   const toggleSeleccion = (id) => {

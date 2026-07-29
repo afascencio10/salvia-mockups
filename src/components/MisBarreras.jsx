@@ -15,30 +15,46 @@ const riesgoColor = {
   "Bajo":    "bg-green-100 text-green-700",
 };
 
+const DIEZ_DIAS_MS = 10 * 24 * 60 * 60 * 1000;
+
+const dentroDeUltimos10Dias = (fechaStr) => {
+  if (!fechaStr) return false;
+  const diff = Date.now() - new Date(fechaStr).getTime();
+  return diff >= 0 && diff <= DIEZ_DIAS_MS;
+};
+
 export default function MisBarreras({ onVerCaso, onVerBarrera }) {
   const [barreras, setBarreras]         = useState(barrerasIniciales);
   const [tabActiva, setTabActiva]       = useState("por-articular");
   const [filtroIdentidad, setFiltroIdentidad] = useState("");
   const [filtroEntidad, setFiltroEntidad]     = useState("");
+  const [filtroCiudad, setFiltroCiudad]       = useState("");
   const [barreraActiva, setBarreraActiva]     = useState(null);
 
   const handleGuardar = ({ barreraId, gestion }) => {
     setBarreras((prev) =>
       prev.map((b) =>
-        b.id === barreraId ? { ...b, estado: "Articulada", gestionRealizada: gestion } : b
+        b.id === barreraId
+          ? { ...b, estado: "Articulada", gestionRealizada: gestion, fechaArticulada: new Date().toISOString().split("T")[0] }
+          : b
       )
     );
   };
 
+  const enTabActiva = (b) =>
+    tabActiva === "por-articular"
+      ? b.estado === "Por articular"
+      : b.estado === "Articulada" && dentroDeUltimos10Dias(b.fechaArticulada);
+
   const barrerasFiltradas = barreras.filter((b) => {
-    const enTab = tabActiva === "por-articular" ? b.estado === "Por articular" : b.estado === "Articulada";
     const identidad = !filtroIdentidad || b.casoNumeroIdentidad.includes(filtroIdentidad);
     const entidad   = !filtroEntidad   || b.barreraEntidad.toLowerCase().includes(filtroEntidad.toLowerCase());
-    return enTab && identidad && entidad;
+    const ciudad    = !filtroCiudad    || b.casoCiudad?.toLowerCase().includes(filtroCiudad.toLowerCase());
+    return enTabActiva(b) && identidad && entidad && ciudad;
   });
 
   const countPorArticular = barreras.filter((b) => b.estado === "Por articular").length;
-  const countArticuladas  = barreras.filter((b) => b.estado === "Articulada").length;
+  const countArticuladas  = barreras.filter((b) => b.estado === "Articulada" && dentroDeUltimos10Dias(b.fechaArticulada)).length;
 
   const inputBase = "text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white";
 
@@ -73,8 +89,12 @@ export default function MisBarreras({ onVerCaso, onVerBarrera }) {
         ))}
       </div>
 
+      {tabActiva === "articuladas" && (
+        <p className="text-xs text-gray-400 mb-4">Solo se muestran tareas articuladas en los últimos 10 días.</p>
+      )}
+
       {/* Filtros */}
-      <div className="bg-white border border-gray-200 rounded-xl px-5 py-4 mb-5 grid grid-cols-2 gap-3 max-w-lg">
+      <div className="bg-white border border-gray-200 rounded-xl px-5 py-4 mb-5 grid grid-cols-3 gap-3 max-w-2xl">
         <div>
           <label className="block text-xs font-semibold text-gray-500 mb-1.5">Número de identidad</label>
           <input
@@ -95,6 +115,16 @@ export default function MisBarreras({ onVerCaso, onVerBarrera }) {
             className={`w-full ${inputBase}`}
           />
         </div>
+        <div>
+          <label className="block text-xs font-semibold text-gray-500 mb-1.5">Ciudad</label>
+          <input
+            type="text"
+            value={filtroCiudad}
+            onChange={(e) => setFiltroCiudad(e.target.value)}
+            placeholder="Ej: San Salvador"
+            className={`w-full ${inputBase}`}
+          />
+        </div>
       </div>
 
       {/* Tabla */}
@@ -104,6 +134,7 @@ export default function MisBarreras({ onVerCaso, onVerBarrera }) {
             <tr className="border-b border-gray-100 bg-gray-50">
               <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-56">Caso</th>
               <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Barrera</th>
+              <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-64">Tarea (solicitud)</th>
               {tabActiva === "por-articular" && (
                 <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-32">Acción</th>
               )}
@@ -115,7 +146,7 @@ export default function MisBarreras({ onVerCaso, onVerBarrera }) {
           <tbody className="divide-y divide-gray-100">
             {barrerasFiltradas.length === 0 ? (
               <tr>
-                <td colSpan={3} className="text-center py-12 text-gray-400 text-sm">
+                <td colSpan={4} className="text-center py-12 text-gray-400 text-sm">
                   No hay barreras que coincidan con los filtros
                 </td>
               </tr>
@@ -127,6 +158,7 @@ export default function MisBarreras({ onVerCaso, onVerBarrera }) {
                     <div className="space-y-1.5">
                       <p className="font-semibold text-gray-900 leading-tight">{barrera.casoNombre}</p>
                       <p className="text-xs text-gray-400">{barrera.casoId} · {barrera.casoNumeroIdentidad}</p>
+                      <p className="text-xs text-gray-400">📍 {barrera.casoCiudad}</p>
                       <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-lg ${riesgoColor[barrera.casoRiesgo] ?? "bg-gray-100 text-gray-600"}`}>
                         {barrera.casoRiesgo}
                       </span>
@@ -162,6 +194,11 @@ export default function MisBarreras({ onVerCaso, onVerBarrera }) {
                     </div>
                   </td>
 
+                  {/* Tarea (solicitud) */}
+                  <td className="px-5 py-4 align-top">
+                    <p className="text-xs text-gray-700 leading-snug">{barrera.tarea ?? "—"}</p>
+                  </td>
+
                   {/* Acción o Gestión */}
                   {tabActiva === "por-articular" ? (
                     <td className="px-5 py-4 align-top">
@@ -175,6 +212,9 @@ export default function MisBarreras({ onVerCaso, onVerBarrera }) {
                   ) : (
                     <td className="px-5 py-4 align-top">
                       <p className="text-xs text-gray-600 leading-relaxed">{barrera.gestionRealizada}</p>
+                      {barrera.fechaArticulada && (
+                        <p className="text-xs text-gray-400 mt-1">📅 {barrera.fechaArticulada}</p>
+                      )}
                     </td>
                   )}
                 </tr>

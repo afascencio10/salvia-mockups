@@ -1,3 +1,5 @@
+import { DEPARTAMENTOS_SV, ACCIONES_ADELANTADAS_POR_ENTIDAD } from "./entidadesData";
+
 const PROFESIONALES = [
   "Ana María Mojica Quiroz",
   "Andres Eduardo Barbosa Deaquiz",
@@ -85,6 +87,78 @@ const BARRERAS_POR_SECTOR = {
     "Problemas en la notificación y recolección de datos",
   ],
 };
+
+// Simula 2 entidades ya registradas por sector en seguimientos anteriores (sección "Seguimiento a Entidades")
+const ENTIDADES_SEGUIMIENTO_ANTERIOR = {
+  "Salud": ENTIDADES_POR_SECTOR["Salud"].slice(0, 2),
+  "Justicia": ENTIDADES_POR_SECTOR["Justicia"].slice(0, 2),
+  "Protección": ENTIDADES_POR_SECTOR["Protección"].slice(0, 2),
+};
+
+// Campos base compartidos entre los dos repeaters de entidades (sección "Identificación de Entidades")
+const CAMPOS_ENTIDAD_UBICACION = [
+  {
+    id: "sector",
+    tipo: "dropdown",
+    label: "Sector de la entidad",
+    opciones: ["Salud", "Justicia", "Protección"],
+    requerido: true,
+  },
+  {
+    id: "departamento",
+    tipo: "dropdown",
+    label: "Departamento",
+    opciones: DEPARTAMENTOS_SV,
+    requerido: true,
+  },
+  {
+    id: "ciudad",
+    tipo: "text",
+    label: "Ciudad",
+    requerido: true,
+  },
+  {
+    id: "municipio",
+    tipo: "text",
+    label: "Municipio",
+    requerido: true,
+  },
+  {
+    id: "entidad",
+    tipo: "autocomplete",
+    label: "Buscar entidad",
+    placeholder: "Ej: Policía, Fiscalía, Hospital...",
+    requerido: true,
+    opcionesDinamicas: {
+      campoDependiente: "sector",
+      mapa: ENTIDADES_POR_SECTOR,
+    },
+  },
+];
+
+// Opciones de gestión compartidas entre barreras y entidades — misma ruta de gestión institucional
+const GESTION_RUTA_OPCIONES = [
+  "Orientación y enrutamiento - Llamada",
+  "Gestión administrativa - Llamada",
+  "Activación de ruta interinstitucional",
+  "Articulación institucional",
+  "Escalamiento a organismo de control",
+  "Alerta por barreras",
+];
+
+// Acciones que generan tareas — compartidas entre alerta por barrera y seguimiento a entidades
+const ACCIONES_ALERTA_OPCIONES = [
+  "Activar Enlace Territorial",
+  "Oficio a Mecanismo Articulador",
+];
+
+// Canal de activación — compartido entre "Seguimiento a Entidades" e "Identificación de Entidades"
+const CANAL_ACTIVACION_OPCIONES = [
+  "Denuncia fácil (Campo de registro)",
+  "Notificación (tarea)",
+  "Llamada (tarea)",
+  "Mi Salvia (Gestión institucional externa) (tarea)",
+];
 
 export const SECCIONES_FORM = [
   // ── 1. Inicio de Seguimiento ─────────────────────────────────────────────
@@ -265,21 +339,14 @@ export const SECCIONES_FORM = [
             id: "gestion_seguimiento",
             tipo: "single",
             label: "Gestión que se hace a la barrera",
-            opciones: [
-              "Guiar a la víctima para que gestione la barrera",
-              "Llamada a entidad que presentó la barrera",
-              "Oficio a entidad que presentó la barrera",
-            ],
+            opciones: GESTION_RUTA_OPCIONES,
             requerido: true,
           },
           {
             id: "acciones_alerta",
             tipo: "multiple",
             label: "Acciones adicionales por alerta",
-            opciones: [
-              "Activar Enlace Territorial",
-              "Oficio a Mecanismo Articulador",
-            ],
+            opciones: ACCIONES_ALERTA_OPCIONES,
             requerido: true,
             condicional: { campo: "alerta_barrera", valor: true },
           },
@@ -337,11 +404,7 @@ export const SECCIONES_FORM = [
             id: "gestion_barrera",
             tipo: "single",
             label: "Gestión que se hace a la barrera",
-            opciones: [
-              "Guiar a la víctima para que gestione la barrera",
-              "Llamada a entidad que presentó la barrera",
-              "Oficio a entidad que presentó la barrera",
-            ],
+            opciones: GESTION_RUTA_OPCIONES,
             requerido: true,
           },
         ],
@@ -349,7 +412,167 @@ export const SECCIONES_FORM = [
     ],
   },
 
-  // ── 5. Empalme de Seguimiento ────────────────────────────────────────────
+  // ── 6. Seguimiento a Entidades ───────────────────────────────────────────
+  {
+    id: "seguimiento_entidades",
+    titulo: "Seguimiento a Entidades",
+    descripcion: "Actualización del estado de la ruta, barreras institucionales y necesidad de nueva activación por entidad en seguimiento",
+    campos: [
+      {
+        id: "seguimiento_entidades_list",
+        tipo: "repeater",
+        label: "Entidades",
+        botonAgregar: "+ Agregar seguimiento a entidad",
+        campos: [
+          {
+            id: "sector",
+            tipo: "dropdown",
+            label: "Sector",
+            opciones: ["Salud", "Justicia", "Protección"],
+            requerido: true,
+          },
+          {
+            id: "entidad",
+            tipo: "dropdown",
+            label: "Entidad",
+            requerido: true,
+            opcionesDinamicas: {
+              campoDependiente: "sector",
+              mapa: ENTIDADES_SEGUIMIENTO_ANTERIOR,
+            },
+          },
+          {
+            id: "ruta_actualizada",
+            tipo: "boolean",
+            label: "¿La Ruta se actualizó?",
+          },
+          {
+            id: "motivo_actualizacion_ruta",
+            tipo: "text",
+            label: "Por qué se actualizó la Ruta",
+            multiline: true,
+            requerido: true,
+            condicional: { campo: "ruta_actualizada", valor: true },
+          },
+          {
+            id: "presenta_barreras",
+            tipo: "boolean",
+            label: "¿Se presentan barreras institucionales?",
+            requerido: true,
+          },
+          {
+            id: "barreras_identificadas_sector",
+            tipo: "multiple",
+            label: "Barreras identificadas en este sector",
+            requerido: true,
+            condicional: { campo: "presenta_barreras", valor: true },
+            opcionesDinamicas: {
+              campoDependiente: "sector",
+              mapa: BARRERAS_POR_SECTOR,
+            },
+          },
+          {
+            id: "requiere_nueva_activacion",
+            tipo: "boolean",
+            label: "¿Se requiere nueva activación?",
+          },
+          {
+            id: "canal_activacion",
+            tipo: "multiple",
+            label: "Canal de activación",
+            opciones: CANAL_ACTIVACION_OPCIONES,
+            requerido: true,
+            condicional: { campo: "requiere_nueva_activacion", valor: true },
+          },
+        ],
+      },
+    ],
+  },
+
+  // ── 7. Identificación de Entidades ───────────────────────────────────────
+  {
+    id: "identificacion_entidades",
+    titulo: "Identificación de Entidades",
+    descripcion: "Registro de entidades a las cuales la víctima debe acudir y la gestión realizada con cada una",
+    campos: [
+      {
+        id: "reporto_entidad_previo",
+        tipo: "boolean",
+        label: "¿Ha puesto en conocimiento de alguna entidad/institución los hechos de violencia reportados?",
+        requerido: true,
+      },
+      {
+        id: "entidades_acudidas_list",
+        tipo: "repeater",
+        label: "Entidades a las que ya acudió",
+        botonAgregar: "+ Agregar entidad",
+        condicional: { campo: "reporto_entidad_previo", valor: true },
+        campos: [
+          ...CAMPOS_ENTIDAD_UBICACION,
+          {
+            id: "numero_radicado",
+            tipo: "text",
+            label: "Número de Radicado (si aplica)",
+          },
+          {
+            id: "fecha_reporte",
+            tipo: "date",
+            label: "Fecha de reporte",
+            requerido: true,
+          },
+          {
+            id: "checklist",
+            tipo: "multiple",
+            label: "Checklist — Acciones adelantadas completas por la entidad",
+            opcionesDinamicas: {
+              campoDependiente: "entidad",
+              mapa: ACCIONES_ADELANTADAS_POR_ENTIDAD,
+            },
+          },
+          {
+            id: "info_adicional_ruta",
+            tipo: "text",
+            label: "Otra información asociada a la Ruta",
+            multiline: true,
+            placeholder: "Reporte realizado por la víctima frente a acciones previas. Ej: Fui a la Comisaría de Familia con dirección XXX; me dieron una medida de protección N° XXX",
+            requerido: true,
+          },
+        ],
+      },
+      {
+        id: "plan_accion_salvia",
+        tipo: "multiple",
+        label: "Plan de Acción SALVIA",
+        opciones: ["Orientación", "Enrutamiento", "Activación"],
+        requerido: true,
+      },
+      {
+        id: "acuerdo_activacion_ruta",
+        tipo: "boolean",
+        label: "¿Está usted de acuerdo con que SALVIA realice la activación de la Ruta de Atención?",
+        requerido: true,
+      },
+      {
+        id: "entidades_activacion_list",
+        tipo: "repeater",
+        label: "Entidades para activación de ruta",
+        botonAgregar: "+ Agregar entidad",
+        condicional: { campo: "acuerdo_activacion_ruta", valor: true },
+        campos: [
+          ...CAMPOS_ENTIDAD_UBICACION,
+          {
+            id: "canal_activacion",
+            tipo: "multiple",
+            label: "Canal de activación",
+            opciones: CANAL_ACTIVACION_OPCIONES,
+            requerido: true,
+          },
+        ],
+      },
+    ],
+  },
+
+  // ── 8. Empalme de Seguimiento ────────────────────────────────────────────
   {
     id: "empalme_seguimiento",
     titulo: "Empalme de Seguimiento",

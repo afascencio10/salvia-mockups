@@ -8,6 +8,7 @@ const tipoConfig = {
   "Oficio radicado":              { color: "bg-teal-500",    icono: "📬", badge: "bg-teal-100 text-teal-700" },
   "Oficio a mecanismo articulador": { color: "bg-purple-500", icono: "📋", badge: "bg-purple-100 text-purple-700" },
   "Enlace territorial activado":  { color: "bg-cyan-500",    icono: "🗺️", badge: "bg-cyan-100 text-cyan-700" },
+  "Gestión propia registrada":    { color: "bg-cyan-600",    icono: "🙋", badge: "bg-cyan-100 text-cyan-700" },
   "Barrera resuelta":             { color: "bg-green-600",   icono: "✓",  badge: "bg-green-100 text-green-800" },
   "Barrera cerrada":              { color: "bg-gray-500",    icono: "🔒", badge: "bg-gray-100 text-gray-700" },
 };

@@ -1,5 +1,7 @@
 import BadgeRiesgo from "../BadgeRiesgo";
 import BadgeEstado from "../BadgeEstado";
+import Collapsible from "../Collapsible";
+import SeccionInfoCompleta from "./SeccionInfoCompleta";
 
 const Campo = ({ label, valor }) => (
   <div>
@@ -58,6 +60,11 @@ export default function TabInfoGeneral({ caso, remisionPsiDescartada }) {
           <Campo label="ID del caso" valor={caso.id} />
         </div>
       </div>
+
+      {/* Información completa del caso */}
+      <Collapsible title="Información completa del caso" icon="📁" defaultOpen={false}>
+        <SeccionInfoCompleta caso={caso} />
+      </Collapsible>
     </div>
   );
 }

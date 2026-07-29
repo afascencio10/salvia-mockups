@@ -1,0 +1,52 @@
+// Cascada geográfica Departamento → Ciudad → Municipio.
+// Se reutiliza en las 3 cadenas de ubicación del Registro de Caso
+// (residencia, hechos, atención) — misma geografía, distintas preguntas.
+
+export const CIUDADES_POR_DEPARTAMENTO = {
+  "San Salvador": ["San Salvador", "Soyapango", "Mejicanos"],
+  "Santa Ana": ["Santa Ana", "Chalchuapa"],
+  "Sonsonate": ["Sonsonate", "Acajutla"],
+  "San Miguel": ["San Miguel", "Chinameca"],
+  "Usulután": ["Usulután", "Jiquilisco"],
+  "Ahuachapán": ["Ahuachapán", "Atiquizaya"],
+  "La Libertad": ["Santa Tecla", "Antiguo Cuscatlán"],
+  "Chalatenango": ["Chalatenango", "Nueva Concepción"],
+  "Cuscatlán": ["Cojutepeque", "Suchitoto"],
+  "La Paz": ["Zacatecoluca", "San Pedro Masahuat"],
+  "Cabañas": ["Sensuntepeque", "Ilobasco"],
+  "San Vicente": ["San Vicente", "Apastepeque"],
+  "Morazán": ["San Francisco Gotera", "Corinto"],
+  "La Unión": ["La Unión", "Santa Rosa de Lima"],
+};
+
+export const MUNICIPIOS_POR_CIUDAD = {
+  "San Salvador": ["San Salvador Centro", "San Salvador Norte"],
+  "Soyapango": ["Soyapango Centro"],
+  "Mejicanos": ["Mejicanos Centro"],
+  "Santa Ana": ["Santa Ana Centro", "Santa Ana Norte"],
+  "Chalchuapa": ["Chalchuapa Centro"],
+  "Sonsonate": ["Sonsonate Centro"],
+  "Acajutla": ["Acajutla Centro"],
+  "San Miguel": ["San Miguel Centro", "San Miguel Norte"],
+  "Chinameca": ["Chinameca Centro"],
+  "Usulután": ["Usulután Centro"],
+  "Jiquilisco": ["Jiquilisco Centro"],
+  "Ahuachapán": ["Ahuachapán Centro"],
+  "Atiquizaya": ["Atiquizaya Centro"],
+  "Santa Tecla": ["Santa Tecla Centro", "Santa Tecla Norte"],
+  "Antiguo Cuscatlán": ["Antiguo Cuscatlán Centro"],
+  "Chalatenango": ["Chalatenango Centro"],
+  "Nueva Concepción": ["Nueva Concepción Centro"],
+  "Cojutepeque": ["Cojutepeque Centro"],
+  "Suchitoto": ["Suchitoto Centro"],
+  "Zacatecoluca": ["Zacatecoluca Centro"],
+  "San Pedro Masahuat": ["San Pedro Masahuat Centro"],
+  "Sensuntepeque": ["Sensuntepeque Centro"],
+  "Ilobasco": ["Ilobasco Centro"],
+  "San Vicente": ["San Vicente Centro"],
+  "Apastepeque": ["Apastepeque Centro"],
+  "San Francisco Gotera": ["San Francisco Gotera Centro"],
+  "Corinto": ["Corinto Centro"],
+  "La Unión": ["La Unión Centro"],
+  "Santa Rosa de Lima": ["Santa Rosa de Lima Centro"],
+};

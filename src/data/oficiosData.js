@@ -35,6 +35,7 @@ export const oficios = [
     prioridad: "Alta",
     correoEntidad: "denuncias@policia.gov.co",
     rutaKoffan: "Oficios/2026/Justicia/OF-001",
+    fecha: "2026-03-02 09:15",
   },
   {
     id: "OF-002",
@@ -52,6 +53,7 @@ export const oficios = [
     prioridad: "Alta",
     correoEntidad: "correspondencia@defensoria.gov.co",
     rutaKoffan: "Oficios/2026/Mecanismo/OF-002",
+    fecha: "2026-03-06 14:40",
   },
   {
     id: "OF-003",
@@ -69,6 +71,7 @@ export const oficios = [
     prioridad: "Alta",
     correoEntidad: "radicacion@fiscalia.gov.co",
     rutaKoffan: "Oficios/2026/Justicia/OF-003",
+    fecha: "2026-03-09 10:00",
   },
   {
     id: "OF-004",
@@ -86,6 +89,7 @@ export const oficios = [
     prioridad: "Media",
     correoEntidad: "radicacion@fiscalia.gov.co",
     rutaKoffan: "Oficios/2026/Justicia/OF-004",
+    fecha: "2026-04-10 16:20",
   },
   {
     id: "OF-006",
@@ -103,6 +107,7 @@ export const oficios = [
     prioridad: "Alta",
     correoEntidad: "atencion@hospital.gov.co",
     rutaKoffan: "",
+    fecha: "2026-03-04 11:05",
   },
   {
     id: "OF-005",
@@ -120,5 +125,6 @@ export const oficios = [
     prioridad: "Alta",
     correoEntidad: "direccion@policia.gov.co",
     rutaKoffan: "Oficios/2026/Justicia/OF-005",
+    fecha: "2026-03-11 08:30",
   },
 ];

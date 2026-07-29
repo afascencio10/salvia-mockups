@@ -1,7 +1,19 @@
 import RepeaterField from "./RepeaterField";
+import AutocompleteField from "./AutocompleteField";
 
 const base =
   "w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white";
+
+// Resuelve `opcionesDinamicas` contra el campo del que depende. Si ese campo es un
+// array (ej. una pregunta `multiple` como "Tipo de violencia"), une las opciones de
+// todos los valores seleccionados en vez de esperar una única llave de texto.
+function resolveOpcionesDinamicas({ campoDependiente, mapa }, todosValores) {
+  const valorDependiente = todosValores?.[campoDependiente];
+  if (Array.isArray(valorDependiente)) {
+    return [...new Set(valorDependiente.flatMap((v) => mapa[v] ?? []))];
+  }
+  return mapa[valorDependiente] ?? [];
+}
 
 export default function FieldRenderer({ campo, valor, onChange, todosValores }) {
   // Lógica condicional
@@ -88,28 +100,15 @@ export default function FieldRenderer({ campo, valor, onChange, todosValores }) 
         </div>
       );
 
-    case "date":
-      return (
-        <div>
-          {label}
-          <input
-            type="date"
-            value={valor}
-            onChange={(e) => onChange(e.target.value)}
-            className={base}
-          />
-        </div>
-      );
-
     case "dropdown": {
       const opcionesDropdown = campo.opcionesDinamicas
-        ? (campo.opcionesDinamicas.mapa[todosValores?.[campo.opcionesDinamicas.campoDependiente]] ?? [])
+        ? resolveOpcionesDinamicas(campo.opcionesDinamicas, todosValores)
         : campo.opciones;
       return (
         <div>
           {label}
           {opcionesDropdown.length === 0 && (
-            <p className="text-xs text-gray-400 italic">Selecciona primero el sector para ver las opciones.</p>
+            <p className="text-xs text-gray-400 italic">Selecciona primero la opción anterior para ver las opciones disponibles.</p>
           )}
           <select
             value={valor}
@@ -174,13 +173,13 @@ export default function FieldRenderer({ campo, valor, onChange, todosValores }) 
 
     case "multiple": {
       const opciones = campo.opcionesDinamicas
-        ? (campo.opcionesDinamicas.mapa[todosValores?.[campo.opcionesDinamicas.campoDependiente]] ?? [])
+        ? resolveOpcionesDinamicas(campo.opcionesDinamicas, todosValores)
         : campo.opciones;
       return (
         <div>
           {label}
           {opciones.length === 0 && (
-            <p className="text-xs text-gray-400 italic">Selecciona primero el sector para ver las opciones.</p>
+            <p className="text-xs text-gray-400 italic">Selecciona primero la opción anterior para ver las opciones disponibles.</p>
           )}
           <div className="flex flex-wrap gap-2">
             {opciones.map((op) => {
@@ -211,6 +210,14 @@ export default function FieldRenderer({ campo, valor, onChange, todosValores }) 
       );
     }
 
+    case "info":
+      return (
+        <div className="pt-3 border-t border-gray-100">
+          <p className="text-sm font-semibold text-gray-700">{campo.label}</p>
+          {campo.descripcion && <p className="text-xs text-gray-400 mt-0.5">{campo.descripcion}</p>}
+        </div>
+      );
+
     case "repeater":
       return (
         <div>
@@ -222,6 +229,26 @@ export default function FieldRenderer({ campo, valor, onChange, todosValores }) 
           />
         </div>
       );
+
+    case "autocomplete": {
+      const opcionesAutocomplete = campo.opcionesDinamicas
+        ? resolveOpcionesDinamicas(campo.opcionesDinamicas, todosValores)
+        : campo.opciones ?? [];
+      return (
+        <div>
+          {label}
+          {campo.opcionesDinamicas && opcionesAutocomplete.length === 0 && (
+            <p className="text-xs text-gray-400 italic mb-1">Selecciona primero el sector para buscar entidades.</p>
+          )}
+          <AutocompleteField
+            valor={valor}
+            onChange={onChange}
+            opciones={opcionesAutocomplete}
+            placeholder={campo.placeholder}
+          />
+        </div>
+      );
+    }
 
     default:
       return null;
