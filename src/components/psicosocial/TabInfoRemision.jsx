@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { PSICOLOGAS } from "../../data/remisionesPsicosocialData";
 
 const subtipoBadge = {
@@ -21,6 +22,7 @@ function SeccionPrivada({ titulo, children }) {
 }
 
 export default function TabInfoRemision({ remision, detalle, rol, onReasignar }) {
+  const navigate = useNavigate();
   const [editandoHorario, setEditandoHorario] = useState(false);
   const [horario, setHorario] = useState(detalle.preferenciaHorario ?? "");
   const [horarioGuardado, setHorarioGuardado] = useState(detalle.preferenciaHorario ?? "");
@@ -95,6 +97,28 @@ export default function TabInfoRemision({ remision, detalle, rol, onReasignar })
             ) : (
               <span className="text-gray-400 italic text-xs">Sin asignar</span>
             )}
+          </div>
+
+          {remision.criterios && remision.criterios.length > 0 && (
+            <div className="col-span-2">
+              <p className="text-xs text-gray-400 mb-1">Criterios de remisión</p>
+              <div className="flex flex-wrap gap-1.5">
+                {remision.criterios.map((c, i) => (
+                  <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
+                    {c.tipo}{c.subtipo ? ` — ${c.subtipo}` : ""}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="col-span-2 pt-1">
+            <button
+              onClick={() => navigate(`/casos/${remision.caso.id}`)}
+              className="text-xs text-violet-600 hover:text-violet-800 font-medium transition-colors"
+            >
+              Ver expediente completo del caso →
+            </button>
           </div>
         </div>
       </div>

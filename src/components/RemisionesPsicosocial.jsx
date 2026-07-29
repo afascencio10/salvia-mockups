@@ -10,18 +10,22 @@ const subtipoBadge = {
 };
 
 const STATS = [
-  { label: "Total remisiones",       key: "total",       color: "text-gray-800",   bg: "bg-white" },
-  { label: "Pendiente asignación",   key: "pendiente",   color: "text-yellow-700", bg: "bg-yellow-50" },
-  { label: "En proceso",             key: "en_proceso",  color: "text-blue-700",   bg: "bg-blue-50" },
-  { label: "Cerradas",               key: "cerradas",    color: "text-green-700",  bg: "bg-green-50" },
+  { label: "Total remisiones",     key: "total",       color: "text-gray-800",   bg: "bg-white" },
+  { label: "Pendiente asignación", key: "pendiente",   color: "text-yellow-700", bg: "bg-yellow-50" },
+  { label: "Abiertos",             key: "abierto",     color: "text-blue-700",   bg: "bg-blue-50" },
+  { label: "En gestión",           key: "en_gestion",  color: "text-indigo-700", bg: "bg-indigo-50" },
+  { label: "En devolución",        key: "devuelta",    color: "text-orange-700", bg: "bg-orange-50" },
+  { label: "Conclusión del ciclo", key: "conclusion",  color: "text-green-700",  bg: "bg-green-50" },
 ];
 
 function calcStats(list) {
   return {
     total:      list.length,
     pendiente:  list.filter((r) => r.estado === "Pendiente asignación").length,
-    en_proceso: list.filter((r) => r.estado === "En proceso").length,
-    cerradas:   list.filter((r) => r.estado === "Cerrada" || r.estado === "Cerrada sin contacto" || r.estado === "Descartada").length,
+    abierto:    list.filter((r) => r.estado === "Abierto").length,
+    en_gestion: list.filter((r) => r.estado === "En gestión").length,
+    devuelta:   list.filter((r) => r.estado === "En devolución").length,
+    conclusion: list.filter((r) => r.estado === "Conclusión del ciclo" || r.estado === "Conclusión sin contacto (3×3)" || r.estado === "Descartada").length,
   };
 }
 
@@ -211,7 +215,7 @@ export default function RemisionesPsicosocial() {
     setRemisiones((prev) =>
       prev.map((r) => {
         if (!seleccionadas.has(r.id)) return r;
-        const estadoNuevo = r.estado === "Pendiente asignación" ? "En proceso" : r.estado;
+        const estadoNuevo = r.estado === "Pendiente asignación" ? "Abierto" : r.estado;
         if (tipo === "dupla") {
           return { ...r, dupla, psicologaAsignada: dupla.psicologa, trabajadoraSocialAsignada: dupla.trabajadoraSocial, estado: estadoNuevo };
         } else {
@@ -260,7 +264,7 @@ export default function RemisionesPsicosocial() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-6 gap-3 mb-6">
         {STATS.map((s) => (
           <div key={s.key} className={`${s.bg} border border-gray-200 rounded-xl px-4 py-2 flex items-center justify-between`}>
             <p className="text-xs text-gray-500">{s.label}</p>

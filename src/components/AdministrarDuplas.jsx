@@ -101,28 +101,40 @@ function ModalDupla({ dupla, duplasBloqueadas, onConfirmar, onCerrar }) {
   );
 }
 
-function ModalConfirmarEliminar({ dupla, onConfirmar, onCerrar }) {
+function ModalConfirmarEliminar({ dupla, tieneRemisionesActivas, onConfirmar, onCerrar }) {
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
         <h2 className="text-lg font-bold text-gray-900 mb-1">Eliminar dupla</h2>
-        <p className="text-sm text-gray-500 mb-5">
-          ¿Estás seguro de que deseas eliminar <span className="font-medium text-gray-800">{dupla.nombre}</span>?
-          Esta acción libera a sus miembros para ser asignados a otra dupla.
-        </p>
+        {tieneRemisionesActivas ? (
+          <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mb-5">
+            <p className="text-sm font-medium text-amber-800 mb-1">No es posible eliminar esta dupla</p>
+            <p className="text-xs text-amber-700">
+              <span className="font-medium">{dupla.nombre}</span> tiene casos activos asignados.
+              Reasigna o cierra esos casos antes de eliminar la dupla.
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-gray-500 mb-5">
+            ¿Estás seguro de que deseas eliminar <span className="font-medium text-gray-800">{dupla.nombre}</span>?
+            Esta acción libera a sus miembros para ser asignados a otra dupla.
+          </p>
+        )}
         <div className="flex gap-2 justify-end">
           <button
             onClick={onCerrar}
             className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
           >
-            Cancelar
+            {tieneRemisionesActivas ? "Cerrar" : "Cancelar"}
           </button>
-          <button
-            onClick={onConfirmar}
-            className="px-4 py-2 text-sm rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition-colors"
-          >
-            Eliminar
-          </button>
+          {!tieneRemisionesActivas && (
+            <button
+              onClick={onConfirmar}
+              className="px-4 py-2 text-sm rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition-colors"
+            >
+              Eliminar
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -271,14 +283,23 @@ export default function AdministrarDuplas() {
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
-            {duplas.map((d) => (
+            {duplas.map((d) => {
+              const tieneRemisionesActivas = d.id === "dupla-1" || d.id === "dupla-2";
+              return (
               <div key={d.id} className="px-5 py-4 flex items-center gap-4">
                 <div className="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center text-violet-600 font-bold text-sm flex-shrink-0 border border-violet-100">
                   {d.nombre.charAt(0)}
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900 text-sm mb-2">{d.nombre}</p>
+                  <div className="flex items-center gap-2 mb-2">
+                    <p className="font-semibold text-gray-900 text-sm">{d.nombre}</p>
+                    {tieneRemisionesActivas && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200 font-medium">
+                        Casos activos
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-4 flex-wrap">
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 text-[10px] font-bold flex-shrink-0">
@@ -311,13 +332,20 @@ export default function AdministrarDuplas() {
                   </button>
                   <button
                     onClick={() => setDuplaAEliminar(d)}
-                    className="text-xs font-medium px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
+                    disabled={tieneRemisionesActivas}
+                    title={tieneRemisionesActivas ? "Esta dupla tiene casos activos asignados" : ""}
+                    className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors ${
+                      tieneRemisionesActivas
+                        ? "border-gray-200 text-gray-400 opacity-40 cursor-not-allowed"
+                        : "border-red-200 text-red-600 hover:bg-red-50"
+                    }`}
                   >
                     Eliminar
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -343,6 +371,7 @@ export default function AdministrarDuplas() {
       {duplaAEliminar && (
         <ModalConfirmarEliminar
           dupla={duplaAEliminar}
+          tieneRemisionesActivas={duplaAEliminar.id === "dupla-1" || duplaAEliminar.id === "dupla-2"}
           onConfirmar={handleEliminar}
           onCerrar={() => setDuplaAEliminar(null)}
         />

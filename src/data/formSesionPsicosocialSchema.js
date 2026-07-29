@@ -467,6 +467,32 @@ const SCHEMA_SEGUIMIENTO = [
       },
     ],
   },
+  {
+    id: "cierre_opcional",
+    titulo: "¿Deseas cerrar el caso?",
+    campos: [
+      {
+        id: "cerrar_remision",
+        tipo: "boolean",
+        label: "¿Deseas concluir el ciclo de acompañamiento psicosocial con esta sesión?",
+        requerido: false,
+      },
+      {
+        id: "motivo_cierre",
+        tipo: "single",
+        label: "Motivo de conclusión",
+        opciones: [
+          "Cumplimiento de objetivos",
+          "Cumplimiento esquema",
+          "No consentimiento",
+          "Imposibilidad del contacto (3×3)",
+          "Desistimiento del proceso",
+        ],
+        requerido: true,
+        condicional: { campo: "cerrar_remision", valor: true },
+      },
+    ],
+  },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -482,6 +508,28 @@ const SCHEMA_CIERRE = [
         tipo: "boolean",
         label: "¿La llamada fue efectiva?",
         requerido: true,
+      },
+      {
+        id: "lugar_seguro",
+        tipo: "boolean",
+        label: "¿Se encuentra en un lugar seguro?",
+        requerido: true,
+        condicional: { campo: "llamada_efectiva", valor: true },
+      },
+      {
+        id: "riesgo_inminente",
+        tipo: "boolean",
+        label: "¿Se encuentra en riesgo inminente?",
+        requerido: true,
+        condicional: { campo: "lugar_seguro", valor: false },
+      },
+      {
+        id: "acciones_riesgo_inminente",
+        tipo: "text",
+        label: "Describa las acciones realizadas ante la situación de riesgo inminente",
+        multiline: true,
+        requerido: true,
+        condicional: { campo: "riesgo_inminente", valor: true },
       },
       {
         id: "motivo_cierre",
