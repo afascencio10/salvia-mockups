@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { entidadesPorCaso, generarEntidadesGenerico, SECTORES_ENTIDAD } from "../../data/entidadesData";
+import { entidadesPorCaso, generarEntidadesGenerico, SECTORES_ENTIDAD, ACCIONES_ADELANTADAS_POR_ENTIDAD } from "../../data/entidadesData";
 import { oficios as todosLosOficios } from "../../data/oficiosData";
 import Collapsible from "../Collapsible";
 import ModalAgregarEntidad from "../ModalAgregarEntidad";
@@ -20,6 +20,9 @@ const estadoRutaColor = {
 const inputBase = "text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white";
 
 function EntidadCard({ entidad, barrerasActivas, oficiosEntidad, onVerDetalle }) {
+  const obligaciones = ACCIONES_ADELANTADAS_POR_ENTIDAD[entidad.entidad] ?? [];
+  const completadas = new Set(entidad.obligacionesCompletadas ?? []);
+
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-2.5">
       <div className="flex items-center gap-2 flex-wrap">
@@ -86,6 +89,28 @@ function EntidadCard({ entidad, barrerasActivas, oficiosEntidad, onVerDetalle })
               <p className="text-xs text-gray-400 italic">Sin acciones registradas</p>
             )}
           </div>
+          {obligaciones.length > 0 && (
+            <div>
+              <span className="text-gray-500 block mb-1">
+                Checklist entidad <span className="text-gray-400">({completadas.size}/{obligaciones.length} completadas)</span>
+              </span>
+              <ul className="space-y-1">
+                {obligaciones.map((obligacion) => {
+                  const completa = completadas.has(obligacion);
+                  return (
+                    <li key={obligacion} className="flex items-start gap-1.5">
+                      <span className={`mt-0.5 flex-shrink-0 ${completa ? "text-green-600" : "text-gray-300"}`}>
+                        {completa ? "✅" : "⭕"}
+                      </span>
+                      <span className="text-xs text-gray-700">
+                        {obligacion}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           <button
             onClick={() => onVerDetalle(entidad)}
             className="w-full text-xs bg-violet-600 text-white px-3 py-1.5 rounded-lg hover:bg-violet-700 transition-colors font-medium mt-1"

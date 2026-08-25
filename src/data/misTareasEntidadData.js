@@ -10,7 +10,16 @@ export const tareasEntidad = [
     descripcion: "Agendar cita con la víctima para ampliar la denuncia y recibir su testimonio completo.",
     fechaLimite: "2026-07-22",
     estado: "Pendiente",
-    alcanceTerritorial: null,
+    solicitudes: [
+      {
+        obligacion: "Diligenciamiento Acta de Derechos a Víctimas de VBG",
+        descripcion: "Solicitar copia del Acta de Derechos diligenciada al momento de recibir la denuncia.",
+      },
+      {
+        obligacion: "Coordinación con Policía Judicial para recepción de denuncia",
+        descripcion: "Confirmar que Policía Judicial fue notificada para recibir formalmente la denuncia.",
+      },
+    ],
     accionesAdelantadas: [],
     numeroRadicado: null,
     infoAdicional: null,
@@ -28,7 +37,12 @@ export const tareasEntidad = [
     descripcion: "Confirmar disponibilidad de cita de valoración médica para la víctima.",
     fechaLimite: "2026-07-12",
     estado: "Completada",
-    alcanceTerritorial: "Municipal",
+    solicitudes: [
+      {
+        obligacion: "Interconsulta a profesionales requeridos",
+        descripcion: "Confirmar que se realizó la interconsulta con el profesional de salud mental correspondiente.",
+      },
+    ],
     accionesAdelantadas: ["Aplicación Protocolo de Atención Integral en Salud a Víctimas de VSx (Res. 0459 de 2012)"],
     numeroRadicado: null,
     infoAdicional: "Se confirmó cita de valoración médica para el 10 de julio. La víctima fue atendida sin novedad.",
@@ -46,7 +60,12 @@ export const tareasEntidad = [
     descripcion: "Notificar a la víctima la fecha de la próxima audiencia del proceso penal.",
     fechaLimite: "2026-07-25",
     estado: "Pendiente",
-    alcanceTerritorial: null,
+    solicitudes: [
+      {
+        obligacion: "Valoración del riesgo de la víctima",
+        descripcion: "Solicitar el resultado de la valoración del riesgo realizada a la víctima.",
+      },
+    ],
     accionesAdelantadas: [],
     numeroRadicado: null,
     infoAdicional: null,
@@ -64,7 +83,12 @@ export const tareasEntidad = [
     descripcion: "Recibir y radicar la copia de la denuncia solicitada por la víctima.",
     fechaLimite: "2026-07-24",
     estado: "Pendiente",
-    alcanceTerritorial: null,
+    solicitudes: [
+      {
+        obligacion: "Captura en flagrancia y puesta a disposición de la FGN",
+        descripcion: "Confirmar si se realizó la puesta a disposición del agresor ante la FGN.",
+      },
+    ],
     accionesAdelantadas: [],
     numeroRadicado: null,
     infoAdicional: null,
@@ -82,7 +106,12 @@ export const tareasEntidad = [
     descripcion: "Brindar información actualizada sobre el estado de la denuncia interpuesta.",
     fechaLimite: "2026-07-08",
     estado: "Completada",
-    alcanceTerritorial: "Municipal",
+    solicitudes: [
+      {
+        obligacion: "Derivación a otros sectores (justicia, protección, otro ¿cuál?)",
+        descripcion: "Confirmar la derivación al sector de protección conforme a lo solicitado.",
+      },
+    ],
     accionesAdelantadas: ["Derivación a otros sectores (justicia, protección, otro ¿cuál?)"],
     numeroRadicado: null,
     infoAdicional: "Se brindó información actualizada sobre el estado de la denuncia. Proceso en curso en fiscalía.",

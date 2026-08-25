@@ -2,7 +2,6 @@ import { useState, useMemo, useEffect } from "react";
 import { tareasEntidad as tareasIniciales } from "../data/misTareasEntidadData";
 import {
   entidadesPorCaso,
-  ALCANCE_TERRITORIAL_OPCIONES,
   ESTADO_RESPUESTA_INSTITUCIONAL_OPCIONES,
   ACCIONES_ADELANTADAS_POR_ENTIDAD,
 } from "../data/entidadesData";
@@ -21,7 +20,6 @@ const estadoRespuestaColor = {
 };
 
 function ModalCompletarAccion({ tarea, onCerrar, onGuardar }) {
-  const [alcanceTerritorial, setAlcanceTerritorial] = useState("");
   const [accionesAdelantadas, setAccionesAdelantadas] = useState([]);
   const [otraActiva, setOtraActiva] = useState(false);
   const [otraAccion, setOtraAccion] = useState("");
@@ -51,7 +49,6 @@ function ModalCompletarAccion({ tarea, onCerrar, onGuardar }) {
       : accionesAdelantadas;
     onGuardar({
       tareaId: tarea.id,
-      alcanceTerritorial: alcanceTerritorial || null,
       accionesAdelantadas: accionesFinal,
       numeroRadicado: numeroRadicado.trim() || null,
       infoAdicional: infoAdicional.trim() || null,
@@ -77,19 +74,6 @@ function ModalCompletarAccion({ tarea, onCerrar, onGuardar }) {
 
           <div className="px-6 py-5 space-y-4">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Respuesta Institucional</p>
-
-            {/* Alcance territorial */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Alcance territorial</label>
-              <select
-                value={alcanceTerritorial}
-                onChange={(e) => setAlcanceTerritorial(e.target.value)}
-                className={inputBase}
-              >
-                <option value="">Selecciona una opción...</option>
-                {ALCANCE_TERRITORIAL_OPCIONES.map((a) => <option key={a} value={a}>{a}</option>)}
-              </select>
-            </div>
 
             {/* Acciones adelantadas */}
             <div>
@@ -199,14 +183,13 @@ export default function MisTareasEntidad({ onVerCaso, onVerDetalleEntidad }) {
   const [filtroCiudad, setFiltroCiudad] = useState("");
   const [tareaActiva, setTareaActiva] = useState(null);
 
-  const handleCompletar = ({ tareaId, alcanceTerritorial, accionesAdelantadas, numeroRadicado, infoAdicional, estadoRespuesta }) => {
+  const handleCompletar = ({ tareaId, accionesAdelantadas, numeroRadicado, infoAdicional, estadoRespuesta }) => {
     setTareas((prev) =>
       prev.map((t) =>
         t.id === tareaId
           ? {
               ...t,
               estado: "Completada",
-              alcanceTerritorial,
               accionesAdelantadas,
               numeroRadicado,
               infoAdicional,
@@ -347,11 +330,19 @@ export default function MisTareasEntidad({ onVerCaso, onVerDetalleEntidad }) {
                     </div>
                   </td>
 
-                  {/* Tarea */}
+                  {/* Acción institucional */}
                   <td className="px-5 py-4 align-top">
-                    <p className="text-xs text-gray-700 leading-snug">{tarea.descripcion}</p>
-                    {tarea.estado === "Pendiente" && (
-                      <p className="text-xs text-gray-400 mt-1">Fecha límite: {tarea.fechaLimite}</p>
+                    {tarea.solicitudes?.length > 0 ? (
+                      <div className="space-y-2">
+                        {tarea.solicitudes.map((s) => (
+                          <div key={s.obligacion}>
+                            <p className="text-xs font-semibold text-gray-700 leading-snug">{s.obligacion}</p>
+                            <p className="text-xs text-gray-500 leading-snug">{s.descripcion}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-400 italic">Sin solicitudes registradas</p>
                     )}
                   </td>
 
@@ -359,17 +350,30 @@ export default function MisTareasEntidad({ onVerCaso, onVerDetalleEntidad }) {
                   <td className="px-5 py-4 align-top">
                     {relacion ? (
                       <div className="space-y-1.5">
-                        <p className="text-xs text-gray-700 leading-snug">{relacion.objetivo}</p>
-                        <div>
-                          <span className="text-gray-400 text-xs block mb-0.5">Última acción</span>
-                          {relacion.ultimaAccion ? (
-                            <p className="text-xs text-gray-700">
-                              {relacion.ultimaAccion.descripcion} <span className="text-gray-400">· {relacion.ultimaAccion.fecha}</span>
-                            </p>
+                        {(() => {
+                          const obligaciones = ACCIONES_ADELANTADAS_POR_ENTIDAD[relacion.entidad] ?? [];
+                          const completadas = new Set(relacion.obligacionesCompletadas ?? []);
+                          return obligaciones.length > 0 ? (
+                            <div>
+                              <span className="text-gray-400 text-xs block mb-0.5">
+                                Checklist entidad <span className="text-gray-400">({completadas.size}/{obligaciones.length} completadas)</span>
+                              </span>
+                              <ul className="space-y-0.5">
+                                {obligaciones.map((obligacion) => {
+                                  const completa = completadas.has(obligacion);
+                                  return (
+                                    <li key={obligacion} className="flex items-start gap-1.5">
+                                      <span className="mt-0.5 flex-shrink-0">{completa ? "✅" : "⭕"}</span>
+                                      <span className="text-xs text-gray-700">{obligacion}</span>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
                           ) : (
-                            <p className="text-xs text-gray-400 italic">Sin acciones registradas</p>
-                          )}
-                        </div>
+                            <p className="text-xs text-gray-400 italic">Sin checklist definido</p>
+                          );
+                        })()}
                         <div>
                           <button
                             onClick={() => onVerDetalleEntidad?.(relacion, tarea.casoId)}

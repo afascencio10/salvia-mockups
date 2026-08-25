@@ -7,12 +7,14 @@ const base =
 // Resuelve `opcionesDinamicas` contra el campo del que depende. Si ese campo es un
 // array (ej. una pregunta `multiple` como "Tipo de violencia"), une las opciones de
 // todos los valores seleccionados en vez de esperar una única llave de texto.
-function resolveOpcionesDinamicas({ campoDependiente, mapa }, todosValores) {
+// `extra` (opcional) se agrega siempre al final, incluso si el campo dependiente
+// no tiene opciones propias — ej. una opción "Otra" que habilita un campo de texto.
+function resolveOpcionesDinamicas({ campoDependiente, mapa, extra }, todosValores) {
   const valorDependiente = todosValores?.[campoDependiente];
-  if (Array.isArray(valorDependiente)) {
-    return [...new Set(valorDependiente.flatMap((v) => mapa[v] ?? []))];
-  }
-  return mapa[valorDependiente] ?? [];
+  const base = Array.isArray(valorDependiente)
+    ? [...new Set(valorDependiente.flatMap((v) => mapa[v] ?? []))]
+    : (mapa[valorDependiente] ?? []);
+  return extra ? [...base, ...extra] : base;
 }
 
 export default function FieldRenderer({ campo, valor, onChange, todosValores }) {

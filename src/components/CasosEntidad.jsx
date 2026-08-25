@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { casos } from "../data/casos";
-import { entidadesPorCaso } from "../data/entidadesData";
+import { entidadesPorCaso, ACCIONES_ADELANTADAS_POR_ENTIDAD } from "../data/entidadesData";
 import BadgeRiesgo from "./BadgeRiesgo";
 import BadgeEstado from "./BadgeEstado";
 
@@ -109,7 +109,10 @@ export default function CasosEntidad({ onVerCaso, onVerDetalleEntidad }) {
                 </td>
               </tr>
             ) : (
-              casosFiltrados.map(({ caso, ...rel }) => (
+              casosFiltrados.map(({ caso, ...rel }) => {
+                const obligaciones = ACCIONES_ADELANTADAS_POR_ENTIDAD[rel.entidad] ?? [];
+                const completadas = new Set(rel.obligacionesCompletadas ?? []);
+                return (
                 <tr key={`${caso.id}-${rel.id}`} className="hover:bg-gray-50 transition-colors">
                   {/* Caso */}
                   <td className="px-5 py-4 align-top">
@@ -135,17 +138,26 @@ export default function CasosEntidad({ onVerCaso, onVerDetalleEntidad }) {
                   {/* Relación con Entidad */}
                   <td className="px-5 py-4 align-top">
                     <div className="space-y-1.5">
-                      <p className="text-xs text-gray-700 leading-snug">{rel.objetivo}</p>
-                      <div>
-                        <span className="text-gray-400 text-xs block mb-0.5">Última acción</span>
-                        {rel.ultimaAccion ? (
-                          <p className="text-xs text-gray-700">
-                            {rel.ultimaAccion.descripcion} <span className="text-gray-400">· {rel.ultimaAccion.fecha}</span>
-                          </p>
-                        ) : (
-                          <p className="text-xs text-gray-400 italic">Sin acciones registradas</p>
-                        )}
-                      </div>
+                      {obligaciones.length > 0 ? (
+                        <div>
+                          <span className="text-gray-400 text-xs block mb-0.5">
+                            Checklist entidad <span className="text-gray-400">({completadas.size}/{obligaciones.length} completadas)</span>
+                          </span>
+                          <ul className="space-y-0.5">
+                            {obligaciones.map((obligacion) => {
+                              const completa = completadas.has(obligacion);
+                              return (
+                                <li key={obligacion} className="flex items-start gap-1.5">
+                                  <span className="mt-0.5 flex-shrink-0">{completa ? "✅" : "⭕"}</span>
+                                  <span className="text-xs text-gray-700">{obligacion}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-400 italic">Sin checklist definido</p>
+                      )}
                       <div>
                         <button
                           onClick={() => onVerDetalleEntidad?.(rel, caso.id)}
@@ -157,7 +169,8 @@ export default function CasosEntidad({ onVerCaso, onVerDetalleEntidad }) {
                     </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

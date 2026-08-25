@@ -1,5 +1,6 @@
 import BadgeRiesgo from "../BadgeRiesgo";
 import BadgeEstado from "../BadgeEstado";
+import { ACCIONES_ADELANTADAS_POR_ENTIDAD } from "../../data/entidadesData";
 
 const sectorColor = {
   "Salud":      "bg-cyan-50 text-cyan-700",
@@ -15,6 +16,9 @@ const Campo = ({ label, valor }) => (
 );
 
 export default function TabInfoEntidad({ entidad, caso }) {
+  const obligaciones = ACCIONES_ADELANTADAS_POR_ENTIDAD[entidad.entidad] ?? [];
+  const completadas = new Set(entidad.obligacionesCompletadas ?? []);
+
   return (
     <div className="space-y-5">
 
@@ -75,6 +79,26 @@ export default function TabInfoEntidad({ entidad, caso }) {
         <h3 className="text-sm font-semibold text-gray-700 mb-2">Objetivo con la entidad</h3>
         <p className="text-sm text-gray-700 leading-relaxed">{entidad.objetivo || "—"}</p>
       </div>
+
+      {/* Checklist entidad */}
+      {obligaciones.length > 0 && (
+        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+          <h3 className="text-sm font-semibold text-gray-700 mb-4">
+            Checklist entidad <span className="text-gray-400 font-normal">({completadas.size}/{obligaciones.length} completadas)</span>
+          </h3>
+          <ul className="space-y-2">
+            {obligaciones.map((obligacion) => {
+              const completa = completadas.has(obligacion);
+              return (
+                <li key={obligacion} className="flex items-start gap-2">
+                  <span className="mt-0.5 flex-shrink-0">{completa ? "✅" : "⭕"}</span>
+                  <span className="text-sm text-gray-700">{obligacion}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

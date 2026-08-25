@@ -6,6 +6,7 @@ import MisSeguimientos from "./components/MisSeguimientos";
 import SeguimientosArea from "./components/SeguimientosArea";
 import NotificacionesSalvia from "./components/NotificacionesSalvia";
 import MisBarreras from "./components/MisBarreras";
+import MisTareas from "./components/MisTareas";
 import DetalleBarrera from "./components/DetalleBarrera";
 import RemisionesPsicosocial from "./components/RemisionesPsicosocial";
 import AdministrarDuplas from "./components/AdministrarDuplas";
@@ -28,6 +29,7 @@ import { casos } from "./data/casos";
 import { detallesPorCaso, generarDetalleGenerico } from "./data/detalleCaso";
 import { remisiones } from "./data/remisionesPsicosocialData";
 import { entidadesPorCaso, generarEntidadesGenerico } from "./data/entidadesData";
+import { lideresas } from "./data/lideresasData";
 
 const ROL_TODOS = "Todos";
 
@@ -36,6 +38,7 @@ const ROLES_SIDEBAR = [
   "Supervisor",
   "Agente de Seguimiento",
   "Enlace Territorial",
+  "Lideresa",
   "Entidad",
   "Agente de Notificaciones",
   "Abogado",
@@ -46,10 +49,12 @@ const ROLES_SIDEBAR = [
 
 const NAV_ITEMS = [
   { to: "/casos",                 label: "Casos reportados",      icon: "⊞", roles: ["Supervisor", "Agente de Seguimiento"] },
+  { to: "/casos-lideresa",             label: "Casos de mis departamentos",    icon: "🧭", roles: ["Lideresa"] },
   { to: "/registro-caso",              label: "Registro de Caso",              icon: "📝", roles: ["Supervisor", "Agente de Seguimiento"] },
   { to: "/reportar-caso",              label: "Reportar Caso",                 icon: "🚩", roles: ["Enlace Territorial"] },
   { to: "/seguimientos-area",     label: "Seguimientos área",     icon: "📊", roles: ["Supervisor"] },
   { to: "/mis-seguimientos",      label: "Mis seguimientos",      icon: "📞", roles: ["Agente de Seguimiento"] },
+  { to: "/mis-tareas",            label: "Mis Tareas",            icon: "✅", roles: ["Agente de Seguimiento", "Enlace Territorial"] },
   { to: "/notificaciones-salvia",      label: "Notificaciones Salvia",         icon: "🔔", roles: ["Agente de Seguimiento", "Agente de Notificaciones", "Abogado"] },
   { to: "/mis-barreras",               label: "Mis Barreras",                  icon: "🚧", roles: ["Enlace Territorial"] },
   { to: "/barreras-departamento",      label: "Barreras Departamento",         icon: "🏙️", roles: ["Enlace Territorial"] },
@@ -187,6 +192,39 @@ function CasosPage() {
   );
 }
 
+function CasosLideresaPage() {
+  const navigate = useNavigate();
+  const { casosReportados } = useOutletContext();
+  const [lideresa, setLideresa] = useState(lideresas[0]?.nombre ?? "");
+  const departamentos = lideresas.find((l) => l.nombre === lideresa)?.departamentos ?? [];
+  const todosCasos = [...casos, ...casosReportados];
+  const casosDeLideresa = todosCasos.filter((c) => departamentos.includes(c.departamento));
+
+  return (
+    <>
+      <div className="mb-6 bg-gray-50 rounded-2xl px-8 py-6 flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-violet-700">Casos de mis departamentos</h1>
+          <p className="text-sm text-gray-500 mt-1">{departamentos.join(", ")}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-400">Lideresa (prototipo):</span>
+          <select
+            value={lideresa}
+            onChange={(e) => setLideresa(e.target.value)}
+            className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+          >
+            {lideresas.map((l) => <option key={l.nombre} value={l.nombre}>{l.nombre}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+        <TablaCasos datos={casosDeLideresa} onVerCaso={(caso) => navigate(`/casos/${caso.id}`)} />
+      </div>
+    </>
+  );
+}
+
 function DetalleCasoPage() {
   const { casoId } = useParams();
   const navigate = useNavigate();
@@ -301,6 +339,16 @@ function MisBarrerasPage() {
   );
 }
 
+function MisTareasPage() {
+  const navigate = useNavigate();
+  return (
+    <MisTareas
+      onVerCaso={(casoId) => navigate(`/casos/${casoId}`)}
+      onVerBarrera={(casoId, barreraId) => navigate(`/casos/${casoId}/barreras/${barreraId}`)}
+    />
+  );
+}
+
 function BarrerasDepartamentoPage() {
   const navigate = useNavigate();
   return (
@@ -369,6 +417,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/mis-seguimientos" replace />} />
         <Route path="/casos" element={<CasosPage />} />
+        <Route path="/casos-lideresa" element={<CasosLideresaPage />} />
         <Route path="/reportar-caso" element={<ReportarCasoPage />} />
         <Route path="/registro-caso" element={<RegistroCasoPage />} />
         <Route path="/casos/:casoId" element={<DetalleCasoPage />} />
@@ -378,6 +427,7 @@ export default function App() {
         <Route path="/mis-seguimientos" element={<MisSeguimientos />} />
         <Route path="/notificaciones-salvia" element={<NotificacionesSalvia />} />
         <Route path="/mis-barreras" element={<MisBarrerasPage />} />
+        <Route path="/mis-tareas" element={<MisTareasPage />} />
         <Route path="/barreras-departamento" element={<BarrerasDepartamentoPage />} />
         <Route path="/remisiones-psicosocial" element={<RemisionesPsicosocial />} />
         <Route path="/remisiones-psicosocial/duplas" element={<AdministrarDuplas />} />

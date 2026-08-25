@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { entidadesPorCaso, ACCIONES_ADELANTADAS_POR_ENTIDAD } from "../../data/entidadesData";
 
 function ModalJustificarRemision({ onConfirmar, onCerrar }) {
   const [justificacion, setJustificacion] = useState("");
@@ -290,10 +291,158 @@ function TareaAprobarMedidasSupervisor({ onVerDetalle }) {
   );
 }
 
-export default function TabTareasCaso({ tareas = [], onVerDetalleMedida, onDescartar }) {
+// ── Agente de Seguimiento: solicitudes a la entidad sobre obligaciones pendientes ──
+function ModalSolicitudesEntidad({ entidad, onConfirmar, onCerrar }) {
+  const [seleccionadas, setSeleccionadas] = useState([]);
+  const [descripciones, setDescripciones] = useState({});
+  const [error, setError] = useState("");
+
+  const opciones = ACCIONES_ADELANTADAS_POR_ENTIDAD[entidad.entidad] ?? [];
+
+  const toggleObligacion = (obligacion) => {
+    setSeleccionadas((prev) =>
+      prev.includes(obligacion) ? prev.filter((o) => o !== obligacion) : [...prev, obligacion]
+    );
+    setError("");
+  };
+
+  const handleGuardar = () => {
+    if (seleccionadas.length === 0) { setError("Selecciona al menos un ítem pendiente del checklist entidad"); return; }
+    const faltantes = seleccionadas.filter((o) => !descripciones[o]?.trim());
+    if (faltantes.length > 0) { setError("Describe la solicitud para cada ítem seleccionado del checklist entidad"); return; }
+    onConfirmar({
+      solicitudes: seleccionadas.map((o) => ({ obligacion: o, descripcion: descripciones[o].trim() })),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 max-h-[85vh] overflow-y-auto">
+        <h2 className="text-lg font-bold text-gray-900 mb-1">Solicitudes a {entidad.entidad}</h2>
+        <p className="text-sm text-gray-500 mb-5">
+          Selecciona los ítems pendientes del checklist entidad sobre los que deseas hacer una solicitud y describe cada uno.
+        </p>
+
+        <div className="space-y-4 mb-6">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-2">Checklist entidad pendientes</label>
+            <div className="space-y-2">
+              {opciones.map((obligacion) => {
+                const activo = seleccionadas.includes(obligacion);
+                return (
+                  <div key={obligacion}>
+                    <button
+                      type="button"
+                      onClick={() => toggleObligacion(obligacion)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                        activo
+                          ? "bg-violet-600 text-white border-violet-600"
+                          : "bg-white text-gray-600 border-gray-200 hover:border-violet-300 hover:bg-violet-50"
+                      }`}
+                    >
+                      {activo ? "✓ " : ""}{obligacion}
+                    </button>
+                    {activo && (
+                      <textarea
+                        rows={2}
+                        value={descripciones[obligacion] ?? ""}
+                        onChange={(e) => setDescripciones((prev) => ({ ...prev, [obligacion]: e.target.value }))}
+                        placeholder="Describe la solicitud para este ítem del checklist entidad..."
+                        className="w-full mt-2 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white resize-none"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {error && <p className="text-xs text-red-500">{error}</p>}
+        </div>
+
+        <div className="flex gap-2 justify-end">
+          <button onClick={onCerrar} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">
+            Cancelar
+          </button>
+          <button onClick={handleGuardar} className="px-4 py-2 text-sm rounded-lg font-medium text-white bg-violet-600 hover:bg-violet-700 transition-colors">
+            Enviar solicitudes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TareaSolicitudesEntidad({ entidad }) {
+  const [estado, setEstado] = useState("Pendiente");
+  const [resultado, setResultado] = useState(null);
+  const [modalAbierto, setModalAbierto] = useState(false);
+
+  const handleConfirmar = (data) => {
+    setResultado(data);
+    setEstado("Completada");
+    setModalAbierto(false);
+  };
+
+  return (
+    <>
+      <div className={`border rounded-xl px-4 py-3 shadow-sm flex items-start gap-3 ${
+        estado === "Completada" ? "bg-gray-50 border-gray-200" : "bg-white border-gray-200"
+      }`}>
+        <span className="text-base mt-0.5 flex-shrink-0">📨</span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <p className="font-medium text-gray-800 text-sm">Hacer solicitudes a {entidad.entidad}</p>
+            <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${
+              estado === "Completada"
+                ? "bg-green-100 text-green-700 border-green-200"
+                : "bg-yellow-100 text-yellow-700 border-yellow-200"
+            }`}>
+              {estado}
+            </span>
+          </div>
+          <p className="text-xs text-gray-500 mb-1">
+            Selecciona ítems del checklist entidad y describe la solicitud para cada uno.
+          </p>
+          {resultado ? (
+            <ul className="text-xs text-gray-500 space-y-0.5 mt-1">
+              {resultado.solicitudes.map((s) => (
+                <li key={s.obligacion} className="line-clamp-1">
+                  <span className="font-medium text-gray-600">{s.obligacion}:</span> "{s.descripcion}"
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-gray-400">Agente de Seguimiento</p>
+          )}
+        </div>
+        {estado === "Pendiente" && (
+          <button
+            onClick={() => setModalAbierto(true)}
+            className="flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors"
+          >
+            Gestionar
+          </button>
+        )}
+      </div>
+
+      {modalAbierto && (
+        <ModalSolicitudesEntidad
+          entidad={entidad}
+          onConfirmar={handleConfirmar}
+          onCerrar={() => setModalAbierto(false)}
+        />
+      )}
+    </>
+  );
+}
+
+export default function TabTareasCaso({ casoId, tareas = [], onVerDetalleMedida, onDescartar }) {
   const navigate = useNavigate();
   const pendientes  = tareas.filter((t) => t.estado !== "Completada");
   const completadas = tareas.filter((t) => t.estado === "Completada");
+  const entidadesConObligaciones = (entidadesPorCaso[casoId] ?? [])
+    .filter((e) => (ACCIONES_ADELANTADAS_POR_ENTIDAD[e.entidad] ?? []).length > 0);
 
   const handleVerDetalleMedida = (medidaId) => {
     if (onVerDetalleMedida) onVerDetalleMedida(medidaId);
@@ -304,12 +453,15 @@ export default function TabTareasCaso({ tareas = [], onVerDetalleMedida, onDesca
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
-          Pendientes <span className="text-yellow-600">({pendientes.length + 3})</span>
+          Pendientes <span className="text-yellow-600">({pendientes.length + 3 + entidadesConObligaciones.length})</span>
         </p>
         <div className="space-y-3">
           <TareaRemisionRechazada onDescartar={onDescartar} />
           <TareaRemisionMedidasRechazada />
           <TareaAprobarMedidasSupervisor onVerDetalle={handleVerDetalleMedida} />
+          {entidadesConObligaciones.map((entidad) => (
+            <TareaSolicitudesEntidad key={entidad.id} entidad={entidad} />
+          ))}
           {pendientes.map((t) => (
             <div key={t.id} className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm flex items-start gap-3">
               <span className="text-base mt-0.5 flex-shrink-0">📌</span>

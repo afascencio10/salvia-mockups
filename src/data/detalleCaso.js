@@ -1,3 +1,5 @@
+import { casos } from "./casos";
+
 const valoresMockSeg1 = {
   fecha_realizacion: "2026-03-05T10:00",
   contacto_logrado: true,
@@ -187,3 +189,100 @@ export const generarDetalleGenerico = (caso) => ({
     { id: 1, tipo: "Registro del caso", fecha: caso.fechaReporte, descripcion: `Caso registrado por ${caso.responsable}. Nivel de riesgo: ${caso.nivelRiesgo}.`, agente: caso.responsable },
   ],
 });
+
+// Barreras reales para SAL-003 a SAL-008 (antes solo SAL-001/002 las tenían) — habilitan el link
+// "Ver barrera →" y el filtro "Vinculada a" en la pantalla Mis Tareas para el resto de los casos.
+// Se parte de generarDetalleGenerico(caso) para no duplicar seguimientos/timeline, y solo se
+// sobreescribe derivaciones.barreras.
+const casoPorId = (id) => casos.find((c) => c.id === id);
+
+const conBarreras = (casoId, barreras) => {
+  const base = generarDetalleGenerico(casoPorId(casoId));
+  return { ...base, derivaciones: { ...base.derivaciones, barreras } };
+};
+
+detallesPorCaso["SAL-003"] = conBarreras("SAL-003", [
+  {
+    id: 1,
+    sector: "Justicia",
+    entidad: "Policía Nacional",
+    descripcion: "Demora injustificada en dar trámite a la denuncia",
+    fecha: "2026-07-01",
+    estado: "Articulando",
+    alerta: false,
+    tareas: [
+      { id: 1, tipo: "Visita presencial", estado: "Completada", asignadoA: "Enlace Territorial", descripcion: "Visita presencial a la Policía Nacional de Sonsonate para dar seguimiento al caso" },
+    ],
+  },
+]);
+
+detallesPorCaso["SAL-004"] = conBarreras("SAL-004", [
+  {
+    id: 1,
+    sector: "Justicia",
+    entidad: "Policía Nacional",
+    descripcion: "Retraso en la notificación de medida de protección",
+    fecha: "2026-07-10",
+    estado: "Activo",
+    alerta: true,
+    tareas: [
+      { id: 1, tipo: "Llamada", estado: "Pendiente", asignadoA: "Agente Díaz", descripcion: "Brindar a la víctima información actualizada sobre el estado de la denuncia interpuesta" },
+    ],
+  },
+]);
+
+detallesPorCaso["SAL-005"] = conBarreras("SAL-005", [
+  {
+    id: 1,
+    sector: "Protección",
+    entidad: "Comisaría de Familia",
+    descripcion: "Demora en agendar audiencia de medida de protección",
+    fecha: "2026-07-20",
+    estado: "Articulando",
+    alerta: false,
+    tareas: [],
+  },
+]);
+
+detallesPorCaso["SAL-006"] = conBarreras("SAL-006", [
+  {
+    id: 1,
+    sector: "Protección",
+    entidad: "ICBF",
+    descripcion: "Falta de apertura oportuna del PARD para los hijos de la víctima",
+    fecha: "2026-07-15",
+    estado: "Activo",
+    alerta: true,
+    tareas: [
+      { id: 1, tipo: "Oficio a entidad", estado: "En proceso", asignadoA: "Agente Mendoza", descripcion: "Proyectar oficio al ICBF solicitando apertura de PARD para los hijos de la víctima" },
+    ],
+  },
+]);
+
+detallesPorCaso["SAL-007"] = conBarreras("SAL-007", [
+  {
+    id: 1,
+    sector: "Protección",
+    entidad: "Casa de Acogida",
+    descripcion: "Cupo no disponible de forma inmediata en casa de acogida",
+    fecha: "2026-06-20",
+    estado: "Resuelto",
+    alerta: false,
+    tareas: [],
+  },
+]);
+
+detallesPorCaso["SAL-008"] = conBarreras("SAL-008", [
+  {
+    id: 1,
+    sector: "Salud",
+    entidad: "Hospital / Clínica",
+    descripcion: "Demora en la emisión del certificado médico legal",
+    fecha: "2026-07-28",
+    estado: "Articulando",
+    alerta: true,
+    tareas: [
+      { id: 1, tipo: "Oficio a entidad", estado: "Pendiente", asignadoA: "Agente Jiménez", descripcion: "Corregir oficio de solicitud de atención prioritaria según observaciones jurídicas" },
+    ],
+  },
+]);

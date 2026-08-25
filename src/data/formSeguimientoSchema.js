@@ -512,7 +512,7 @@ export const SECCIONES_FORM = [
           {
             id: "numero_radicado",
             tipo: "text",
-            label: "Número de Radicado (si aplica)",
+            label: "¿Cuenta con un N° de radicado, NUNC, MP, etc.?",
           },
           {
             id: "fecha_reporte",
@@ -521,13 +521,40 @@ export const SECCIONES_FORM = [
             requerido: true,
           },
           {
-            id: "checklist",
+            id: "obligaciones_completadas",
             tipo: "multiple",
-            label: "Checklist — Acciones adelantadas completas por la entidad",
+            label: "Checklist entidad completadas",
             opcionesDinamicas: {
               campoDependiente: "entidad",
               mapa: ACCIONES_ADELANTADAS_POR_ENTIDAD,
+              extra: ["Otra"],
             },
+          },
+          {
+            id: "obligacion_completada_otra",
+            tipo: "text",
+            label: "Describe el otro ítem completado del checklist entidad",
+            multiline: true,
+            requerido: true,
+            condicional: { campo: "obligaciones_completadas", operador: "incluye", valor: "Otra" },
+          },
+          {
+            id: "obligaciones_pendientes",
+            tipo: "multiple",
+            label: "Checklist entidad pendientes",
+            opcionesDinamicas: {
+              campoDependiente: "entidad",
+              mapa: ACCIONES_ADELANTADAS_POR_ENTIDAD,
+              extra: ["Otra"],
+            },
+          },
+          {
+            id: "obligacion_pendiente_otra",
+            tipo: "text",
+            label: "Describe el otro ítem pendiente del checklist entidad",
+            multiline: true,
+            requerido: true,
+            condicional: { campo: "obligaciones_pendientes", operador: "incluye", valor: "Otra" },
           },
           {
             id: "info_adicional_ruta",
@@ -560,6 +587,24 @@ export const SECCIONES_FORM = [
         condicional: { campo: "acuerdo_activacion_ruta", valor: true },
         campos: [
           ...CAMPOS_ENTIDAD_UBICACION,
+          {
+            id: "obligaciones_pendientes",
+            tipo: "multiple",
+            label: "Checklist entidad pendientes",
+            opcionesDinamicas: {
+              campoDependiente: "entidad",
+              mapa: ACCIONES_ADELANTADAS_POR_ENTIDAD,
+              extra: ["Otra"],
+            },
+          },
+          {
+            id: "obligacion_pendiente_otra",
+            tipo: "text",
+            label: "Describe el otro ítem pendiente del checklist entidad",
+            multiline: true,
+            requerido: true,
+            condicional: { campo: "obligaciones_pendientes", operador: "incluye", valor: "Otra" },
+          },
           {
             id: "canal_activacion",
             tipo: "multiple",

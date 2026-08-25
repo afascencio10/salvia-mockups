@@ -1,6 +1,7 @@
 import { useState } from "react";
 import BadgeRiesgo from "./BadgeRiesgo";
 import TabInfoEntidad from "./entidad/TabInfoEntidad";
+import TabBarrerasEntidad from "./entidad/TabBarrerasEntidad";
 import TabTareasEntidad from "./entidad/TabTareasEntidad";
 import TabOficiosEntidad from "./entidad/TabOficiosEntidad";
 import TabTimelineEntidad from "./entidad/TabTimelineEntidad";
@@ -8,8 +9,9 @@ import { timelinePorEntidad, generarTimelineEntidadGenerico } from "../data/deta
 
 const TABS = [
   { id: "info",     label: "Info General", icono: "🏛️" },
-  { id: "tareas",   label: "Tareas",       icono: "✅" },
-  { id: "oficios",  label: "Oficios",      icono: "📄" },
+  { id: "barreras", label: "Barreras",     icono: "⚠️" },
+  { id: "tareas",   label: "Acciones institucionales", icono: "✅" },
+  { id: "oficios",  label: "Notificaciones", icono: "📄" },
   { id: "timeline", label: "Time Line",    icono: "📋" },
 ];
 
@@ -100,8 +102,11 @@ export default function DetalleEntidad({ entidad, caso, barreras, onVolver, onVe
 
         <div className="p-6">
           {tabActiva === "info"     && <TabInfoEntidad entidad={entidad} caso={caso} />}
+          {tabActiva === "barreras" && (
+            <TabBarrerasEntidad entidad={entidad} barreras={barreras} onVerDetalleBarrera={onVerDetalleBarrera} />
+          )}
           {tabActiva === "tareas"   && (
-            <TabTareasEntidad entidad={entidad} rol={rol} onNuevoEvento={handleNuevoEvento} />
+            <TabTareasEntidad entidad={entidad} casoId={caso.id} rol={rol} onNuevoEvento={handleNuevoEvento} />
           )}
           {tabActiva === "oficios"  && (
             <TabOficiosEntidad

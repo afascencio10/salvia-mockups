@@ -18,8 +18,6 @@ export const ESTADO_RUTA_OPCIONES = [
 ];
 
 // Pantalla "3. Sectores/Entidades" — sección "Respuesta Institucional" (info que diligencia la Entidad)
-export const ALCANCE_TERRITORIAL_OPCIONES = ["Nacional", "Departamental", "Distrital", "Municipal"];
-
 export const ESTADO_RESPUESTA_INSTITUCIONAL_OPCIONES = ["Iniciado", "En proceso", "Concluido"];
 
 // "Acciones adelantadas (deber ser)" por entidad — hoja "Sectores/Entidades" (catálogo maestro, sin número).
@@ -127,6 +125,10 @@ export const entidadesPorCaso = {
       canalActivacion: "Notificación (Oficio)",
       estadoRuta: "Activo",
       fechaLimiteRespuesta: "2026-03-25",
+      obligacionesCompletadas: [
+        "Diligenciamiento Acta de Derechos a Víctimas de VBG",
+        "Coordinación con Policía Judicial para recepción de denuncia",
+      ],
     },
     {
       id: 2,
@@ -144,6 +146,33 @@ export const entidadesPorCaso = {
       canalActivacion: "Llamada",
       estadoRuta: "Concluido",
       fechaLimiteRespuesta: "2026-03-08",
+      obligacionesCompletadas: [
+        "Aplicación Protocolo de Atención Integral en Salud a Víctimas de VSx (Res. 0459 de 2012)",
+        "Intervención terapéutica inicial en salud mental",
+        "Interconsulta a profesionales requeridos",
+        "Derivación a otros sectores (justicia, protección, otro ¿cuál?)",
+      ],
+    },
+    {
+      id: 3,
+      sector: "Protección",
+      entidad: "Comisaría de Familia",
+      departamento: "San Salvador",
+      ciudad: "San Salvador",
+      municipio: "San Salvador Centro",
+      direccion: "Calle Rubén Darío, Centro de Gobierno",
+      telefono: "2527-1500",
+      correo: "atencion@comisariafamilia.gov.sv",
+      tieneUsuarioSalvia: false,
+      objetivo: "Solicitar medida de protección provisional para la víctima.",
+      ultimaAccion: { fecha: "2026-07-28", descripcion: "Se recibió confirmación de recepción de la solicitud de medida de protección." },
+      canalActivacion: "Llamada",
+      estadoRuta: "Activo",
+      fechaLimiteRespuesta: "2026-08-15",
+      obligacionesCompletadas: [
+        "Recepción de solicitud de medida de protección",
+        "Aplicación de instrumento de valoración del riesgo",
+      ],
     },
   ],
   "SAL-002": [
@@ -163,6 +192,11 @@ export const entidadesPorCaso = {
       canalActivacion: "Denuncia fácil",
       estadoRuta: "Remitido",
       fechaLimiteRespuesta: "2026-04-20",
+      obligacionesCompletadas: [
+        "Recepción de denuncia / reporte de inicio",
+        "Valoración del riesgo de la víctima",
+        "Actos urgentes de investigación",
+      ],
     },
   ],
   "SAL-003": [
@@ -182,6 +216,7 @@ export const entidadesPorCaso = {
       canalActivacion: "Víctima activó",
       estadoRuta: "Activo",
       fechaLimiteRespuesta: null,
+      obligacionesCompletadas: [],
     },
   ],
   "SAL-004": [
@@ -201,6 +236,9 @@ export const entidadesPorCaso = {
       canalActivacion: "Mi Salvia",
       estadoRuta: "Con barreras en gestión",
       fechaLimiteRespuesta: "2026-07-15",
+      obligacionesCompletadas: [
+        "Diligenciamiento Acta de Derechos a Víctimas de VBG",
+      ],
     },
   ],
 };

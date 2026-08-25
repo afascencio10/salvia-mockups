@@ -4,6 +4,7 @@ import ModalArticularTarea from "../ModalArticularTarea";
 import Collapsible from "../Collapsible";
 import SeccionEntidades from "./SeccionEntidades";
 import SeccionOficios from "./SeccionOficios";
+import ResumenGestionInstitucional from "./ResumenGestionInstitucional";
 
 const estadoColor = {
   Articulando: "bg-orange-100 text-orange-700 border-orange-200",
@@ -47,6 +48,9 @@ export default function TabBarreras({ barreras: barreras_init, onVerDetalle, onV
 
   return (
     <div className="space-y-6">
+      {/* Resumen: Mini dashboard de gestión institucional */}
+      <ResumenGestionInstitucional casoId={casoId} barreras={barreras} />
+
       {/* Sección: Entidades */}
       <Collapsible title="Entidades" icon="🏛️">
         <SeccionEntidades

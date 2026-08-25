@@ -31,11 +31,17 @@ export default function MisBarreras({ onVerCaso, onVerBarrera }) {
   const [filtroCiudad, setFiltroCiudad]       = useState("");
   const [barreraActiva, setBarreraActiva]     = useState(null);
 
-  const handleGuardar = ({ barreraId, gestion }) => {
+  const handleGuardar = ({ barreraId, gestion, gestionData, estadoGestion }) => {
     setBarreras((prev) =>
       prev.map((b) =>
         b.id === barreraId
-          ? { ...b, estado: "Articulada", gestionRealizada: gestion, fechaArticulada: new Date().toISOString().split("T")[0] }
+          ? {
+              ...b,
+              estado: estadoGestion === "Cerrado" ? "Articulada" : "Por articular",
+              gestionRealizada: gestion,
+              gestionData,
+              fechaArticulada: estadoGestion === "Cerrado" ? new Date().toISOString().split("T")[0] : b.fechaArticulada,
+            }
           : b
       )
     );

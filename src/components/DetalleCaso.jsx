@@ -223,7 +223,7 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera, onVer
               onVerDetalle={setSeguimientoEnDetalle}
             />
           )}
-          {tabActiva === "tareas"   && <TabTareasCaso onDescartar={() => setRemisionPsiDescartada(true)} />}
+          {tabActiva === "tareas"   && <TabTareasCaso casoId={caso.id} onDescartar={() => setRemisionPsiDescartada(true)} />}
           {tabActiva === "timeline" && <TabTimeline timeline={detalle.timeline} />}
         </div>
       </div>
