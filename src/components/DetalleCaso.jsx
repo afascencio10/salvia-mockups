@@ -32,7 +32,15 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera, onVer
   const base = detallesPorCaso[caso.id] ?? generarDetalleGenerico(caso);
   const [seguimientos, setSeguimientos] = useState(base.seguimientos);
   const [timeline, setTimeline] = useState(base.timeline);
+  const [comentariosEquipoTecnico, setComentariosEquipoTecnico] = useState(base.comentariosEquipoTecnico ?? []);
   const [remisionPsiDescartada, setRemisionPsiDescartada] = useState(false);
+
+  const handleAgregarComentario = (texto) => {
+    setComentariosEquipoTecnico((prev) => [
+      { id: Date.now(), texto, fecha: new Date().toISOString().split("T")[0] },
+      ...prev,
+    ]);
+  };
 
   const handleGuardarSeguimiento = (nuevo) => {
     setSeguimientos((prev) => [...prev, nuevo]);
@@ -74,7 +82,7 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera, onVer
     setTabActiva("seguimientos");
   };
 
-  const detalle = { ...base, seguimientos, timeline };
+  const detalle = { ...base, seguimientos, timeline, comentariosEquipoTecnico };
 
   const hoy = new Date().toISOString().split("T")[0];
   const tieneSeguimientoHoy = seguimientos.some((s) => !s.ejecutado && s.fecha === hoy);
@@ -206,7 +214,13 @@ export default function DetalleCaso({ caso, onVolver, onVerDetalleBarrera, onVer
 
         <div className="p-6">
           {tabActiva === "info" && <TabInfoGeneral caso={caso} remisionPsiDescartada={remisionPsiDescartada} />}
-          {tabActiva === "derivaciones" && <TabDerivaciones derivaciones={detalle.derivaciones} />}
+          {tabActiva === "derivaciones" && (
+            <TabDerivaciones
+              derivaciones={detalle.derivaciones}
+              comentariosEquipoTecnico={detalle.comentariosEquipoTecnico}
+              onAgregarComentario={handleAgregarComentario}
+            />
+          )}
           {tabActiva === "barreras" && (
             <TabBarreras
               barreras={detalle.derivaciones.barreras}

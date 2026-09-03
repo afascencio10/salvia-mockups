@@ -20,6 +20,7 @@ import DetalleMedidaEmergencia from "./components/DetalleMedidaEmergencia";
 import DetalleEntidad from "./components/DetalleEntidad";
 import BarrerasDepartamento from "./components/BarrerasDepartamento";
 import CasosEntidad from "./components/CasosEntidad";
+import CasosMecanismo from "./components/CasosMecanismo";
 import MisTareasEntidad from "./components/MisTareasEntidad";
 import ReportarCaso from "./components/ReportarCaso";
 import FormRegistroCaso from "./components/FormRegistroCaso";
@@ -39,7 +40,9 @@ const ROLES_SIDEBAR = [
   "Agente de Seguimiento",
   "Enlace Territorial",
   "Lideresa",
+  "Equipo Técnico",
   "Entidad",
+  "Mecanismo",
   "Agente de Notificaciones",
   "Abogado",
   "Psicóloga / Trabajadora Social",
@@ -65,6 +68,7 @@ const NAV_ITEMS = [
   { to: "/mis-remisiones-medidas",     label: "Mis Remisiones Medidas",        icon: "🗂️", roles: ["Agente de Medidas"] },
   { to: "/medidas-enlace-territorial", label: "Medidas Territorial",           icon: "🗺️", roles: ["Enlace Territorial"] },
   { to: "/casos-entidad",              label: "Casos Entidad",                 icon: "🏢", roles: ["Entidad"] },
+  { to: "/casos-mecanismo",            label: "Casos Mecanismo",               icon: "⚖️", roles: ["Mecanismo"] },
   { to: "/mis-tareas-entidad",         label: "Mis Tareas Entidad",            icon: "📥", roles: ["Entidad"] },
   { to: "/directorio-entidades",       label: "Directorio de Entidades",       icon: "📍", roles: ["Enlace Territorial", "Agente de Seguimiento"] },
 ];
@@ -369,6 +373,15 @@ function CasosEntidadPage() {
   );
 }
 
+function CasosMecanismoPage() {
+  const navigate = useNavigate();
+  return (
+    <CasosMecanismo
+      onVerCaso={(casoId) => navigate(`/casos/${casoId}`)}
+    />
+  );
+}
+
 function MisTareasEntidadPage() {
   const navigate = useNavigate();
   return (
@@ -439,6 +452,7 @@ export default function App() {
         <Route path="/medidas-enlace-territorial" element={<MedidasEmergenciaEnlace />} />
         <Route path="/medidas-emergencia/:medidaId" element={<DetalleMedidaEmergenciaPage />} />
         <Route path="/casos-entidad" element={<CasosEntidadPage />} />
+        <Route path="/casos-mecanismo" element={<CasosMecanismoPage />} />
         <Route path="/mis-tareas-entidad" element={<MisTareasEntidadPage />} />
         <Route path="/directorio-entidades" element={<DirectorioEntidades />} />
         <Route path="*" element={<Navigate to="/mis-seguimientos" replace />} />

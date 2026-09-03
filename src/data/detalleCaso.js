@@ -83,6 +83,10 @@ export const detallesPorCaso = {
         },
       ],
     },
+    comentariosEquipoTecnico: [
+      { id: 2, texto: "Se recomienda priorizar el escalamiento de la barrera con Policía Nacional dado el nivel de riesgo Alto del caso.", fecha: "2026-03-09" },
+      { id: 1, texto: "Caso revisado en mesa técnica del 2026-03-02. Se acompaña seguimiento junto con Psicosocial.", fecha: "2026-03-02" },
+    ],
     seguimientos: [
       { id: 1, fecha: "2026-03-05", hora: "10:00", agente: "Agente López", ejecutado: true, notas: "Víctima reporta situación estable.", valores: valoresMockSeg1 },
       { id: 2, fecha: "2026-03-12", hora: "10:00", agente: "Agente López", ejecutado: true, notas: "Se detecta aumento de tensión. Se remite a psicosocial.", valores: valoresMockSeg2 },
@@ -122,6 +126,7 @@ export const detallesPorCaso = {
         },
       ],
     },
+    comentariosEquipoTecnico: [],
     seguimientos: [
       { id: 1, fecha: "2026-03-08", hora: "08:00", agente: "Agente Ramírez", ejecutado: true, notas: "Víctima en refugio. Situación bajo control.",
         valores: {
@@ -161,6 +166,7 @@ export const generarDetalleGenerico = (caso) => ({
     estabilizacionSocioeconomica: [],
     barreras: [],
   },
+  comentariosEquipoTecnico: [],
   seguimientos: [
     { id: 1, fecha: caso.fechaReporte, hora: "09:00", agente: caso.responsable, ejecutado: true, notas: "Seguimiento inicial realizado.",
       valores: {

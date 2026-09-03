@@ -3,6 +3,14 @@ import { DEPARTAMENTOS_SV, CATALOGO_ENTIDADES, SECTORES_ENTIDAD, CANAL_ACTIVACIO
 import { CIUDADES_POR_DEPARTAMENTO, MUNICIPIOS_POR_CIUDAD } from "../data/geoData";
 import { casos } from "../data/casos";
 import { detallesPorCaso, generarDetalleGenerico } from "../data/detalleCaso";
+import {
+  NIVEL_MECANISMO_OPCIONES,
+  MECANISMOS_NACIONALES_PLACEHOLDER,
+  MECANISMOS_MUNICIPALES_PLACEHOLDER,
+  MECANISMOS_POR_MUNICIPIO,
+} from "../data/mecanismosData";
+import ModalFormMecanismo from "./ModalFormMecanismo";
+import LecturaFormMecanismo from "./LecturaFormMecanismo";
 
 // Formularios por tipo de case_task, según case-task-modal-interface.md / case-task-modal-usage.md.
 // "gestion_propia" no forma parte de case-task-modal en el sistema real (se crea y completa en un
@@ -13,7 +21,7 @@ import { detallesPorCaso, generarDetalleGenerico } from "../data/detalleCaso";
 const TITULOS = {
   gestion_llamada: "Gestión de Llamada",
   proyectar_oficio: "Proyectar Oficio",
-  comite_caso: "Decisiones del Comité",
+  comite_caso: "Decisiones de la Mesa Técnica",
   "Corregir oficio": "Corregir Oficio",
   gestion_propia: "Gestión Propia",
   llenar_form_mecanismo: "Llenar Form de Mecanismo",
@@ -30,18 +38,32 @@ const DECISIONES_COMITE = [
   { value: "mecanismo_articulador", label: "Mecanismo articulador" },
 ];
 
-const NIVEL_MECANISMO_OPCIONES = [
-  { value: "municipal", label: "Municipal" },
-  { value: "departamental", label: "Departamental" },
-  { value: "nacional", label: "Nacional" },
-];
-
 const QUIEN_LLENA_MECANISMO_OPCIONES = [
   { value: "equipo_tecnico", label: "Equipo Técnico" },
   { value: "agente_seguimiento", label: "Agente de Seguimiento del caso" },
 ];
 
+// Placeholder — pendiente el listado real de enlaces territoriales por territorio.
+const ENLACES_TERRITORIO_PLACEHOLDER = ["Enlace 1", "Enlace 2", "Enlace 3"];
+
 const SUBTIPO_GESTION_PROPIA = ["Llamada", "Visita presencial", "Oficio a entidad", "Otra gestión"];
+
+function BotonAbrirFormMecanismo({ formMecanismo, onAbrir }) {
+  return formMecanismo ? (
+    <div className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2">
+      <span className="text-sm text-gray-700">✅ Formulario diligenciado</span>
+      <button type="button" onClick={onAbrir} className="text-xs text-violet-600 hover:underline font-medium">Editar</button>
+    </div>
+  ) : (
+    <button
+      type="button"
+      onClick={onAbrir}
+      className="w-full text-sm font-medium text-violet-700 border border-violet-200 bg-white rounded-lg px-3 py-2 hover:bg-violet-50 transition-colors"
+    >
+      📝 Llenar formulario del mecanismo
+    </button>
+  );
+}
 
 export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
   const esUbicacion = tarea.type === "gestion_llamada" || tarea.type === "proyectar_oficio";
@@ -63,12 +85,15 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
   const [rutaKofax, setRutaKofax] = useState("");
 
   const [decisiones, setDecisiones] = useState([]);
-  const [observacionesOficio, setObservacionesOficio] = useState("");
+  const [analisisMesaTecnica, setAnalisisMesaTecnica] = useState("");
   const [observacionesRecomendaciones, setObservacionesRecomendaciones] = useState("");
   const [nivelMecanismo, setNivelMecanismo] = useState("");
-  const [observacionesMecanismo, setObservacionesMecanismo] = useState("");
+  const [mecanismoNacional, setMecanismoNacional] = useState("");
+  const [mecanismoMunicipal, setMecanismoMunicipal] = useState("");
   const [quienLlenaMecanismo, setQuienLlenaMecanismo] = useState("");
-  const [archivoMecanismo, setArchivoMecanismo] = useState(null);
+  const [formMecanismo, setFormMecanismo] = useState(null);
+  const [mostrarFormMecanismo, setMostrarFormMecanismo] = useState(false);
+  const [enlaceSeleccionado, setEnlaceSeleccionado] = useState("");
 
   const [subtipo, setSubtipo] = useState("");
   const [compromisosMecanismo, setCompromisosMecanismo] = useState("");
@@ -94,17 +119,16 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
 
   const ciudadesDisponibles = departamento ? (CIUDADES_POR_DEPARTAMENTO[departamento] ?? []) : [];
   const municipiosDisponibles = ciudad ? (MUNICIPIOS_POR_CIUDAD[ciudad] ?? []) : [];
+  const mecanismosMunicipioDisponibles = MECANISMOS_POR_MUNICIPIO[municipio] ?? MECANISMOS_MUNICIPALES_PLACEHOLDER;
 
   const toggleDecision = (val) => {
     setDecisiones((prev) => (prev.includes(val) ? prev.filter((d) => d !== val) : [...prev, val]));
     setError("");
   };
 
-  const handleArchivoMecanismo = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!/\.docx?$/i.test(file.name)) { setError("El formulario debe ser un archivo Word (.doc o .docx)."); return; }
-    setArchivoMecanismo({ nombre: file.name, url: URL.createObjectURL(file) });
+  const handleGuardarFormMecanismo = (data) => {
+    setFormMecanismo(data);
+    setMostrarFormMecanismo(false);
     setError("");
   };
 
@@ -153,8 +177,10 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
     }
 
     if (tarea.type === "comite_caso") {
-      if (decisiones.length === 0) { setError("Selecciona al menos una decisión del comité."); return; }
+      if (!analisisMesaTecnica.trim()) { setError("Registra el análisis de la mesa técnica."); return; }
+      if (decisiones.length === 0) { setError("Selecciona al menos una decisión de la mesa técnica."); return; }
       if (decisiones.includes("activar_enlace")) {
+        if (!enlaceSeleccionado) { setError("Selecciona la enlace territorial."); return; }
         if (!solicitudEnlace.trim()) { setError("Describe la solicitud para la enlace."); return; }
         if (!entidadEnlaceOpcion) { setError("Indica si la enlace debe ir a la misma entidad de la barrera o a otra."); return; }
         if (entidadEnlaceOpcion === "otra") {
@@ -167,13 +193,20 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
         }
       }
       if (decisiones.includes("mecanismo_articulador") && !nivelMecanismo) { setError("Selecciona el nivel del mecanismo articulador."); return; }
+      if (decisiones.includes("mecanismo_articulador") && nivelMecanismo === "nacional" && !mecanismoNacional) { setError("Selecciona el mecanismo nacional."); return; }
+      if (decisiones.includes("mecanismo_articulador") && nivelMecanismo === "municipal") {
+        if (!departamento || !ciudad || !municipio) { setError("Completa la ubicación del mecanismo municipal."); return; }
+        if (!mecanismoMunicipal) { setError("Selecciona el mecanismo municipal."); return; }
+      }
       if (decisiones.includes("mecanismo_articulador") && !quienLlenaMecanismo) { setError("Selecciona quién llena el formulario del mecanismo."); return; }
-      if (decisiones.includes("mecanismo_articulador") && quienLlenaMecanismo === "equipo_tecnico" && !archivoMecanismo) { setError("Adjunta el formulario del mecanismo en Word."); return; }
+      if (decisiones.includes("mecanismo_articulador") && quienLlenaMecanismo === "equipo_tecnico" && !formMecanismo) { setError("Llena el formulario del mecanismo articulador."); return; }
       const decisionesTexto = DECISIONES_COMITE.filter((d) => decisiones.includes(d.value)).map((d) => d.label);
       const activaMecanismo = decisiones.includes("mecanismo_articulador");
       onGuardar({
         decisiones,
         decisionesTexto,
+        analisisMesaTecnica: analisisMesaTecnica.trim(),
+        enlaceSeleccionado: decisiones.includes("activar_enlace") ? enlaceSeleccionado : null,
         solicitudEnlace: decisiones.includes("activar_enlace") ? solicitudEnlace.trim() : null,
         entidadEnlaceOpcion: decisiones.includes("activar_enlace") ? entidadEnlaceOpcion : null,
         entidadEnlaceOpcionTexto: decisiones.includes("activar_enlace")
@@ -187,18 +220,21 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
           entidad: nuevaEntidadNombre.trim(),
           canalActivacion: nuevaEntidadCanal,
         } : null,
-        observacionesOficio: decisiones.includes("oficio") ? (observacionesOficio.trim() || null) : null,
         observacionesRecomendaciones: decisiones.includes("recomendaciones_agente") ? (observacionesRecomendaciones.trim() || null) : null,
         nivelMecanismo: activaMecanismo ? nivelMecanismo : null,
         nivelMecanismoTexto: activaMecanismo
           ? NIVEL_MECANISMO_OPCIONES.find((n) => n.value === nivelMecanismo)?.label
           : null,
-        observacionesMecanismo: activaMecanismo ? (observacionesMecanismo.trim() || null) : null,
+        mecanismoNacional: activaMecanismo && nivelMecanismo === "nacional" ? mecanismoNacional : null,
+        mecanismoMunicipal: activaMecanismo && nivelMecanismo === "municipal" ? mecanismoMunicipal : null,
+        ubicacionMecanismoMunicipal: activaMecanismo && nivelMecanismo === "municipal"
+          ? { departamento, ciudad, municipio }
+          : null,
         quienLlenaMecanismo: activaMecanismo ? quienLlenaMecanismo : null,
         quienLlenaMecanismoTexto: activaMecanismo
           ? QUIEN_LLENA_MECANISMO_OPCIONES.find((q) => q.value === quienLlenaMecanismo)?.label
           : null,
-        archivoMecanismo: activaMecanismo && quienLlenaMecanismo === "equipo_tecnico" ? archivoMecanismo : null,
+        formMecanismo: activaMecanismo && quienLlenaMecanismo === "equipo_tecnico" ? formMecanismo : null,
       });
       return;
     }
@@ -215,8 +251,8 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
     }
 
     if (tarea.type === "llenar_form_mecanismo") {
-      if (!archivoMecanismo) { setError("Adjunta el formulario del mecanismo en Word."); return; }
-      onGuardar({ archivoMecanismo });
+      if (!formMecanismo) { setError("Llena el formulario del mecanismo articulador."); return; }
+      onGuardar({ formMecanismo });
       return;
     }
 
@@ -377,7 +413,17 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
             {tarea.type === "comite_caso" && (
               <>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-2">Decisiones del comité <span className="text-red-400">*</span></label>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">Análisis de la mesa técnica <span className="text-red-400">*</span></label>
+                  <textarea
+                    rows={3}
+                    value={analisisMesaTecnica}
+                    onChange={(e) => { setAnalisisMesaTecnica(e.target.value); setError(""); }}
+                    placeholder="Resumen de lo que se determinó en la mesa técnica y por qué se toman estas decisiones..."
+                    className={`${inputBase} resize-none`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-2">Decisiones de la mesa técnica <span className="text-red-400">*</span></label>
                   <div className="flex flex-wrap gap-2">
                     {DECISIONES_COMITE.map(({ value, label }) => {
                       const activo = decisiones.includes(value);
@@ -401,6 +447,16 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
                 {decisiones.includes("activar_enlace") && (
                   <div className="bg-violet-50 border border-violet-100 rounded-lg px-4 py-3 space-y-3">
                     <p className="text-xs font-semibold text-violet-700">Activar Enlace Territorial</p>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                        Enlace Territorial <span className="text-red-400">*</span>
+                      </label>
+                      <select value={enlaceSeleccionado} onChange={(e) => { setEnlaceSeleccionado(e.target.value); setError(""); }} className={inputBase}>
+                        <option value="">Selecciona...</option>
+                        {ENLACES_TERRITORIO_PLACEHOLDER.map((e) => <option key={e} value={e}>{e}</option>)}
+                      </select>
+                      <p className="text-xs text-gray-400 mt-1">Nombres provisionales — pendiente el listado real de enlaces por territorio.</p>
+                    </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1.5">
                         Solicitud para la enlace <span className="text-red-400">*</span>
@@ -507,12 +563,6 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
                     )}
                   </div>
                 )}
-                {decisiones.includes("oficio") && (
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1.5">Observaciones del oficio</label>
-                    <textarea rows={3} value={observacionesOficio} onChange={(e) => setObservacionesOficio(e.target.value)} className={`${inputBase} resize-none`} />
-                  </div>
-                )}
                 {decisiones.includes("recomendaciones_agente") && (
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1.5">Observaciones de recomendaciones</label>
@@ -523,15 +573,83 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
                   <>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1.5">Nivel del mecanismo <span className="text-red-400">*</span></label>
-                      <select value={nivelMecanismo} onChange={(e) => setNivelMecanismo(e.target.value)} className={inputBase}>
+                      <select
+                        value={nivelMecanismo}
+                        onChange={(e) => {
+                          setNivelMecanismo(e.target.value);
+                          setMecanismoNacional("");
+                          setMecanismoMunicipal("");
+                          setDepartamento("");
+                          setCiudad("");
+                          setMunicipio("");
+                        }}
+                        className={inputBase}
+                      >
                         <option value="">Selecciona...</option>
                         {NIVEL_MECANISMO_OPCIONES.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}
                       </select>
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1.5">Observaciones del mecanismo</label>
-                      <textarea rows={3} value={observacionesMecanismo} onChange={(e) => setObservacionesMecanismo(e.target.value)} className={`${inputBase} resize-none`} />
-                    </div>
+                    {nivelMecanismo === "nacional" && (
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Mecanismo Nacional <span className="text-red-400">*</span></label>
+                        <select value={mecanismoNacional} onChange={(e) => setMecanismoNacional(e.target.value)} className={inputBase}>
+                          <option value="">Selecciona...</option>
+                          {MECANISMOS_NACIONALES_PLACEHOLDER.map((m) => <option key={m} value={m}>{m}</option>)}
+                        </select>
+                        <p className="text-xs text-gray-400 mt-1">Nombres provisionales — pendiente confirmar los 3 mecanismos nacionales reales.</p>
+                      </div>
+                    )}
+                    {nivelMecanismo === "municipal" && (
+                      <>
+                        <div className="grid grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Departamento <span className="text-red-400">*</span></label>
+                            <select
+                              value={departamento}
+                              onChange={(e) => { setDepartamento(e.target.value); setCiudad(""); setMunicipio(""); setMecanismoMunicipal(""); }}
+                              className={inputBase}
+                            >
+                              <option value="">Selecciona...</option>
+                              {DEPARTAMENTOS_SV.map((d) => <option key={d} value={d}>{d}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Ciudad <span className="text-red-400">*</span></label>
+                            <select
+                              value={ciudad}
+                              onChange={(e) => { setCiudad(e.target.value); setMunicipio(""); setMecanismoMunicipal(""); }}
+                              disabled={!departamento}
+                              className={`${inputBase} ${disabledBase}`}
+                            >
+                              <option value="">Selecciona...</option>
+                              {ciudadesDisponibles.map((c) => <option key={c} value={c}>{c}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Municipio <span className="text-red-400">*</span></label>
+                            <select
+                              value={municipio}
+                              onChange={(e) => { setMunicipio(e.target.value); setMecanismoMunicipal(""); }}
+                              disabled={!ciudad}
+                              className={`${inputBase} ${disabledBase}`}
+                            >
+                              <option value="">Selecciona...</option>
+                              {municipiosDisponibles.map((m) => <option key={m} value={m}>{m}</option>)}
+                            </select>
+                          </div>
+                        </div>
+                        {municipio && (
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Mecanismo Municipal <span className="text-red-400">*</span></label>
+                            <select value={mecanismoMunicipal} onChange={(e) => setMecanismoMunicipal(e.target.value)} className={inputBase}>
+                              <option value="">Selecciona...</option>
+                              {mecanismosMunicipioDisponibles.map((m) => <option key={m} value={m}>{m}</option>)}
+                            </select>
+                            <p className="text-xs text-gray-400 mt-1">Nombres provisionales — pendiente el mapeo real de mecanismos por municipio.</p>
+                          </div>
+                        )}
+                      </>
+                    )}
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-2">¿Quién llena el formulario del mecanismo? <span className="text-red-400">*</span></label>
                       <div className="flex flex-wrap gap-2">
@@ -556,20 +674,8 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
                     </div>
                     {quienLlenaMecanismo === "equipo_tecnico" && (
                       <div className="bg-violet-50 border border-violet-100 rounded-lg px-4 py-3 space-y-2">
-                        <p className="text-xs font-semibold text-violet-700">Formulario del mecanismo articulador (Word) <span className="text-red-400">*</span></p>
-                        {archivoMecanismo ? (
-                          <div className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2">
-                            <span className="text-sm text-gray-700 truncate">📎 {archivoMecanismo.nombre}</span>
-                            <button type="button" onClick={() => setArchivoMecanismo(null)} className="text-xs text-red-500 hover:underline ml-2 flex-shrink-0">Quitar</button>
-                          </div>
-                        ) : (
-                          <input
-                            type="file"
-                            accept=".doc,.docx"
-                            onChange={handleArchivoMecanismo}
-                            className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-violet-100 file:text-violet-700 file:text-xs file:font-medium hover:file:bg-violet-200"
-                          />
-                        )}
+                        <p className="text-xs font-semibold text-violet-700">Formulario del mecanismo articulador <span className="text-red-400">*</span></p>
+                        <BotonAbrirFormMecanismo formMecanismo={formMecanismo} onAbrir={() => setMostrarFormMecanismo(true)} />
                       </div>
                     )}
                     {quienLlenaMecanismo === "agente_seguimiento" && (
@@ -617,20 +723,8 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">Formulario del mecanismo articulador (Word) <span className="text-red-400">*</span></label>
-                  {archivoMecanismo ? (
-                    <div className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2">
-                      <span className="text-sm text-gray-700 truncate">📎 {archivoMecanismo.nombre}</span>
-                      <button type="button" onClick={() => setArchivoMecanismo(null)} className="text-xs text-red-500 hover:underline ml-2 flex-shrink-0">Quitar</button>
-                    </div>
-                  ) : (
-                    <input
-                      type="file"
-                      accept=".doc,.docx"
-                      onChange={handleArchivoMecanismo}
-                      className="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-violet-50 file:text-violet-700 file:text-xs file:font-medium hover:file:bg-violet-100"
-                    />
-                  )}
+                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">Formulario del mecanismo articulador <span className="text-red-400">*</span></label>
+                  <BotonAbrirFormMecanismo formMecanismo={formMecanismo} onAbrir={() => setMostrarFormMecanismo(true)} />
                 </div>
               </div>
             )}
@@ -643,18 +737,21 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
                     <p className="text-sm text-cyan-800">{tarea.description}</p>
                   </div>
                 )}
-                {tarea.archivoMecanismo && (
-                  <a
-                    href={tarea.archivoMecanismo.url}
-                    download={tarea.archivoMecanismo.nombre}
-                    className="inline-flex items-center gap-2 text-sm font-medium text-cyan-700 bg-white border border-cyan-200 rounded-lg px-3 py-2 hover:bg-cyan-50 transition-colors"
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-gray-600">
+                    Revisa el formulario y confirma cuando lo hayas entregado al mecanismo articulador ({tarea.nivelMecanismoTexto}).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="text-xs font-medium text-cyan-700 bg-white border border-cyan-200 rounded-lg px-3 py-2 hover:bg-cyan-50 transition-colors flex-shrink-0 ml-3"
                   >
-                    ⬇️ Descargar {tarea.archivoMecanismo.nombre}
-                  </a>
-                )}
-                <p className="text-sm text-gray-600">
-                  Descarga el formulario y confirma cuando lo hayas entregado al mecanismo articulador ({tarea.nivelMecanismoTexto}).
-                </p>
+                    🖨️ Imprimir
+                  </button>
+                </div>
+                <div className="border border-gray-200 rounded-lg px-4 py-4 max-h-[50vh] overflow-y-auto">
+                  <LecturaFormMecanismo form={tarea.formMecanismo} />
+                </div>
               </div>
             )}
 
@@ -745,6 +842,14 @@ export default function ModalCompletarTarea({ tarea, onCerrar, onGuardar }) {
           </div>
         </div>
       </div>
+
+      {mostrarFormMecanismo && (
+        <ModalFormMecanismo
+          valorInicial={formMecanismo}
+          onGuardar={handleGuardarFormMecanismo}
+          onCerrar={() => setMostrarFormMecanismo(false)}
+        />
+      )}
     </>
   );
 }

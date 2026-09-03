@@ -113,7 +113,7 @@ export default function MisTareas({ onVerCaso, onVerBarrera }) {
         nuevasTareas.push(crearTareaDerivada(origen, {
           sufijoId: "E",
           type: "atender_solicitud_enlace",
-          assignedUserName: "Enlace Territorial",
+          assignedUserName: formData.enlaceSeleccionado || "Enlace Territorial",
           entidad: entidadDestino,
           entidadEsNueva: esNueva,
           entidadDetalle: esNueva ? formData.nuevaEntidadEnlace : null,
@@ -129,7 +129,7 @@ export default function MisTareas({ onVerCaso, onVerBarrera }) {
           assignedUserName: responsable,
           nivelMecanismo: formData.nivelMecanismo,
           nivelMecanismoTexto: formData.nivelMecanismoTexto,
-          description: `Diligenciar el formulario del mecanismo articulador (${formData.nivelMecanismoTexto}) para este caso.${formData.observacionesMecanismo ? ` Contexto del comité: ${formData.observacionesMecanismo}` : ""}`,
+          description: `Diligenciar el formulario del mecanismo articulador (${formData.nivelMecanismoTexto}) para este caso.${formData.analisisMesaTecnica ? ` Análisis de la mesa técnica: ${formData.analisisMesaTecnica}` : ""}`,
         }));
       } else if (origen.type === "comite_caso" && formData?.quienLlenaMecanismo === "equipo_tecnico") {
         nuevasTareas.push(crearTareaDerivada(origen, {
@@ -138,7 +138,7 @@ export default function MisTareas({ onVerCaso, onVerBarrera }) {
           assignedUserName: agentePorNivel(formData.nivelMecanismo),
           nivelMecanismo: formData.nivelMecanismo,
           nivelMecanismoTexto: formData.nivelMecanismoTexto,
-          archivoMecanismo: formData.archivoMecanismo ?? null,
+          formMecanismo: formData.formMecanismo ?? null,
           description: `Llevar el formulario del mecanismo articulador (${formData.nivelMecanismoTexto}) diligenciado por Equipo Técnico.`,
         }));
       } else if (origen.type === "llenar_form_mecanismo") {
@@ -148,7 +148,7 @@ export default function MisTareas({ onVerCaso, onVerBarrera }) {
           assignedUserName: agentePorNivel(origen.nivelMecanismo),
           nivelMecanismo: origen.nivelMecanismo,
           nivelMecanismoTexto: origen.nivelMecanismoTexto,
-          archivoMecanismo: formData?.archivoMecanismo ?? null,
+          formMecanismo: formData?.formMecanismo ?? null,
           description: `Llevar el formulario del mecanismo articulador (${origen.nivelMecanismoTexto}) diligenciado por ${origen.assignedUserName}.`,
         }));
       } else if (origen.type === "llevar_form_mecanismo") {

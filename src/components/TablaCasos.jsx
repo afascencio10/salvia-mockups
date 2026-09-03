@@ -2,8 +2,15 @@ import { useState, useMemo } from "react";
 import BadgeRiesgo from "./BadgeRiesgo";
 import BadgeEstado from "./BadgeEstado";
 import { detallesPorCaso, generarDetalleGenerico } from "../data/detalleCaso";
+import { mecanismosPorCaso, NIVEL_MECANISMO_OPCIONES } from "../data/mecanismosData";
 
 const RIESGO_RANK = { "Bajo": 1, "Medio": 2, "Alto": 3, "Crítico": 4 };
+
+const nivelMecanismoColor = {
+  Municipal: "bg-cyan-100 text-cyan-700",
+  Departamental: "bg-blue-100 text-blue-700",
+  Nacional: "bg-purple-100 text-purple-700",
+};
 
 const ORDEN_OPCIONES = [
   { id: "fecha-desc",  label: "Fecha de registro DESC" },
@@ -34,11 +41,14 @@ function derivarDatos(caso) {
     .filter((s) => !s.ejecutado)
     .sort((a, b) => new Date(a.fecha) - new Date(b.fecha))[0]?.fecha ?? null;
 
+  const mecanismosAlcances = [...new Set((mecanismosPorCaso[caso.id] ?? []).map((m) => m.nivelTexto))];
+
   return {
     tieneBarrerasAbiertas: barrerasAbiertas.length > 0,
     barrerasTexto: barrerasAbiertas.length > 0 ? `Abierta → Sector: ${sectores.join(", ")}` : null,
     seguimientosEjecutados,
     proximoSeguimiento,
+    mecanismosAlcances,
   };
 }
 
@@ -51,6 +61,7 @@ export default function TablaCasos({ datos, onVerCaso }) {
   const [filtroPersona, setFiltroPersona] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [filtroBarreras, setFiltroBarreras] = useState("Todos");
+  const [filtroMecanismo, setFiltroMecanismo] = useState("Todos");
   const [orden, setOrden] = useState("fecha-desc");
 
   const conDerivados = useMemo(
@@ -85,9 +96,10 @@ export default function TablaCasos({ datos, onVerCaso }) {
         (filtroSeguimientos === "1-2" && c.seguimientosEjecutados >= 1 && c.seguimientosEjecutados <= 2) ||
         (filtroSeguimientos === "3+" && c.seguimientosEjecutados >= 3);
       const coincideNuevo = !soloNuevos || new Date(c.fechaReporte) >= hace7Dias;
+      const coincideMecanismo = filtroMecanismo === "Todos" || c.mecanismosAlcances.includes(filtroMecanismo);
       return (
         coincideTexto && coincideRiesgo && coincideEstado && coincideEquipo &&
-        coincidePersona && coincideBarreras && coincideSeguimientos && coincideNuevo
+        coincidePersona && coincideBarreras && coincideSeguimientos && coincideNuevo && coincideMecanismo
       );
     })
     .sort((a, b) => {
@@ -195,6 +207,14 @@ export default function TablaCasos({ datos, onVerCaso }) {
           </select>
         </div>
 
+        <div className="w-48">
+          <label className={labelBase}>Alcance del mecanismo</label>
+          <select value={filtroMecanismo} onChange={(e) => setFiltroMecanismo(e.target.value)} className={inputBase}>
+            <option value="Todos">Todos / Todas</option>
+            {NIVEL_MECANISMO_OPCIONES.map((n) => <option key={n.value} value={n.label}>{n.label}</option>)}
+          </select>
+        </div>
+
         <div className="w-64 ml-auto">
           <label className={labelBase}>Ordenar por</label>
           <select
@@ -223,6 +243,7 @@ export default function TablaCasos({ datos, onVerCaso }) {
               <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Equipo</th>
               <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Persona asignada</th>
               <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Barreras</th>
+              <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Mecanismo</th>
               <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Próximo seguimiento</th>
               <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Seguimientos ejecutados</th>
               <th className="px-4 py-3 font-semibold text-gray-600 uppercase text-xs tracking-wide whitespace-nowrap">Acciones</th>
@@ -231,7 +252,7 @@ export default function TablaCasos({ datos, onVerCaso }) {
           <tbody className="divide-y divide-gray-100">
             {filtrados.length === 0 ? (
               <tr>
-                <td colSpan={10} className="text-center py-10 text-gray-400">
+                <td colSpan={11} className="text-center py-10 text-gray-400">
                   No se encontraron casos con los filtros aplicados.
                 </td>
               </tr>
@@ -254,6 +275,19 @@ export default function TablaCasos({ datos, onVerCaso }) {
                   <td className="px-4 py-3 whitespace-nowrap">
                     {caso.barrerasTexto ? (
                       <span className="text-orange-600 font-medium text-xs">{caso.barrerasTexto}</span>
+                    ) : (
+                      <span className="text-gray-300">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {caso.mecanismosAlcances.length > 0 ? (
+                      <div className="flex gap-1 flex-wrap">
+                        {caso.mecanismosAlcances.map((alcance) => (
+                          <span key={alcance} className={`text-xs font-semibold px-2 py-0.5 rounded-full ${nivelMecanismoColor[alcance] ?? "bg-gray-100 text-gray-600"}`}>
+                            {alcance}
+                          </span>
+                        ))}
+                      </div>
                     ) : (
                       <span className="text-gray-300">—</span>
                     )}

@@ -2,6 +2,7 @@ import BadgeRiesgo from "../BadgeRiesgo";
 import BadgeEstado from "../BadgeEstado";
 import Collapsible from "../Collapsible";
 import SeccionInfoCompleta from "./SeccionInfoCompleta";
+import { intervinientesPorCaso } from "../../data/intervinientesData";
 
 const Campo = ({ label, valor }) => (
   <div>
@@ -11,6 +12,8 @@ const Campo = ({ label, valor }) => (
 );
 
 export default function TabInfoGeneral({ caso, remisionPsiDescartada }) {
+  const intervinientes = intervinientesPorCaso[caso.id] ?? [];
+
   return (
     <div className="space-y-6">
       {remisionPsiDescartada && (
@@ -59,6 +62,37 @@ export default function TabInfoGeneral({ caso, remisionPsiDescartada }) {
           <Campo label="Fecha de reporte" valor={caso.fechaReporte} />
           <Campo label="ID del caso" valor={caso.id} />
         </div>
+      </div>
+
+      {/* Intervinientes */}
+      <div>
+        <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Intervinientes</h3>
+        {intervinientes.length === 0 ? (
+          <p className="text-sm text-gray-400 italic">Aún no hay usuarios de Salvia registrados en este caso</p>
+        ) : (
+          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50">
+                  <th className="text-left px-4 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Usuario</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Rol</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Notas</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {intervinientes.map((it) => (
+                  <tr key={it.id}>
+                    <td className="px-4 py-3 font-medium text-gray-800 align-top whitespace-nowrap">{it.usuario}</td>
+                    <td className="px-4 py-3 align-top whitespace-nowrap">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{it.rol}</span>
+                    </td>
+                    <td className="px-4 py-3 text-gray-600 align-top">{it.notas}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Información completa del caso */}

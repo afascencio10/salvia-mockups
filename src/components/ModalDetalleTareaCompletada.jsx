@@ -1,9 +1,10 @@
 import { useEffect } from "react";
+import LecturaFormMecanismo from "./LecturaFormMecanismo";
 
 const TITULO_TIPO = {
   gestion_llamada:    { titulo: "Gestión de Llamada",       icono: "📞" },
   proyectar_oficio:   { titulo: "Proyectar Oficio",          icono: "📄" },
-  comite_caso:        { titulo: "Decisiones del Comité",     icono: "👥" },
+  comite_caso:        { titulo: "Decisiones de la Mesa Técnica", icono: "👥" },
   "Corregir oficio":  { titulo: "Corregir Oficio",           icono: "✏️" },
   gestion_propia:     { titulo: "Gestión Propia",            icono: "🙋" },
   llenar_form_mecanismo: { titulo: "Llenar Form de Mecanismo", icono: "📋" },
@@ -19,23 +20,6 @@ const Campo = ({ label, valor }) => (
   <div>
     <p className="text-xs text-gray-400 mb-0.5">{label}</p>
     <p className="text-sm font-medium text-gray-800">{valor ?? "—"}</p>
-  </div>
-);
-
-const CampoArchivo = ({ label, archivo }) => (
-  <div>
-    <p className="text-xs text-gray-400 mb-0.5">{label}</p>
-    {archivo ? (
-      archivo.url ? (
-        <a href={archivo.url} download={archivo.nombre} className="text-sm font-medium text-violet-700 hover:underline">
-          📎 {archivo.nombre}
-        </a>
-      ) : (
-        <p className="text-sm font-medium text-gray-800">📎 {archivo.nombre}</p>
-      )
-    ) : (
-      <p className="text-sm font-medium text-gray-800">—</p>
-    )}
   </div>
 );
 
@@ -121,6 +105,7 @@ export default function ModalDetalleTareaCompletada({ tarea, onCerrar }) {
 
               {tarea.type === "comite_caso" && (
                 <div className="space-y-3">
+                  {fd.analisisMesaTecnica && <Campo label="Análisis de la mesa técnica" valor={fd.analisisMesaTecnica} />}
                   <div className="flex flex-wrap gap-2">
                     {(fd.decisionesTexto ?? []).map((d) => (
                       <span key={d} className="text-xs font-medium px-2.5 py-1 rounded-full bg-violet-100 text-violet-700">
@@ -130,6 +115,7 @@ export default function ModalDetalleTareaCompletada({ tarea, onCerrar }) {
                   </div>
                   {fd.solicitudEnlace && (
                     <>
+                      <Campo label="Enlace Territorial" valor={fd.enlaceSeleccionado} />
                       <Campo label="Solicitud para la enlace" valor={fd.solicitudEnlace} />
                       <Campo label="Entidad para la enlace" valor={fd.entidadEnlaceOpcionTexto} />
                       {fd.nuevaEntidadEnlace && (
@@ -140,14 +126,23 @@ export default function ModalDetalleTareaCompletada({ tarea, onCerrar }) {
                       )}
                     </>
                   )}
-                  {fd.observacionesOficio && <Campo label="Obs. oficio" valor={fd.observacionesOficio} />}
                   {fd.observacionesRecomendaciones && <Campo label="Obs. recomendaciones" valor={fd.observacionesRecomendaciones} />}
                   {fd.nivelMecanismo && (
                     <>
                       <Campo label="Nivel del mecanismo" valor={fd.nivelMecanismoTexto} />
-                      {fd.observacionesMecanismo && <Campo label="Obs. mecanismo" valor={fd.observacionesMecanismo} />}
+                      {fd.mecanismoNacional && <Campo label="Mecanismo Nacional" valor={fd.mecanismoNacional} />}
+                      {fd.mecanismoMunicipal && (
+                        <Campo
+                          label="Mecanismo Municipal"
+                          valor={`${fd.mecanismoMunicipal} — ${fd.ubicacionMecanismoMunicipal?.municipio}, ${fd.ubicacionMecanismoMunicipal?.ciudad} (${fd.ubicacionMecanismoMunicipal?.departamento})`}
+                        />
+                      )}
                       {fd.quienLlenaMecanismoTexto && <Campo label="Quién llena el formulario" valor={fd.quienLlenaMecanismoTexto} />}
-                      {fd.archivoMecanismo && <CampoArchivo label="Formulario del mecanismo" archivo={fd.archivoMecanismo} />}
+                      {fd.formMecanismo && (
+                        <div className="border border-gray-200 rounded-lg px-4 py-4 max-h-80 overflow-y-auto">
+                          <LecturaFormMecanismo form={fd.formMecanismo} id="form-mecanismo-imprimible-comite" />
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -164,7 +159,9 @@ export default function ModalDetalleTareaCompletada({ tarea, onCerrar }) {
               )}
 
               {tarea.type === "llenar_form_mecanismo" && (
-                <CampoArchivo label="Formulario del mecanismo" archivo={fd.archivoMecanismo} />
+                <div className="border border-gray-200 rounded-lg px-4 py-4 max-h-80 overflow-y-auto">
+                  <LecturaFormMecanismo form={fd.formMecanismo} id="form-mecanismo-imprimible-llenar" />
+                </div>
               )}
 
               {tarea.type === "llevar_form_mecanismo" && (

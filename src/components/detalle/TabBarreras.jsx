@@ -3,6 +3,7 @@ import ModalArticularBarrera from "../ModalArticularBarrera";
 import ModalArticularTarea from "../ModalArticularTarea";
 import Collapsible from "../Collapsible";
 import SeccionEntidades from "./SeccionEntidades";
+import SeccionMecanismos from "./SeccionMecanismos";
 import SeccionOficios from "./SeccionOficios";
 import ResumenGestionInstitucional from "./ResumenGestionInstitucional";
 
@@ -58,6 +59,11 @@ export default function TabBarreras({ barreras: barreras_init, onVerDetalle, onV
           barreras={barreras}
           onVerDetalleEntidad={onVerDetalleEntidad}
         />
+      </Collapsible>
+
+      {/* Sección: Mecanismos articuladores */}
+      <Collapsible title="Mecanismos" icon="⚖️">
+        <SeccionMecanismos casoId={casoId} />
       </Collapsible>
 
       {/* Sección: Barreras */}

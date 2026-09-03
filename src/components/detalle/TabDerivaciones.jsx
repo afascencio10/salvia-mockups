@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const estadoColor = {
   Activo:       "bg-blue-100 text-blue-700",
@@ -155,12 +155,115 @@ const SeccionDerivacion = ({ titulo, icono, items }) => (
   </div>
 );
 
-export default function TabDerivaciones({ derivaciones }) {
+function ModalAgregarComentario({ onCerrar, onGuardar }) {
+  const [texto, setTexto] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === "Escape") onCerrar(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onCerrar]);
+
+  const handleGuardar = () => {
+    if (!texto.trim()) { setError("Escribe un comentario."); return; }
+    onGuardar(texto.trim());
+  };
+
+  return (
+    <>
+      <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40" onClick={onCerrar} />
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md pointer-events-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-start justify-between px-6 py-5 border-b border-gray-100">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">Agregar comentario</h2>
+              <p className="text-xs text-gray-400 mt-0.5">Equipo Técnico</p>
+            </div>
+            <button
+              onClick={onCerrar}
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors text-lg ml-4 flex-shrink-0"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="px-6 py-5">
+            <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+              Comentario <span className="text-red-400">*</span>
+            </label>
+            <textarea
+              rows={4}
+              value={texto}
+              onChange={(e) => { setTexto(e.target.value); setError(""); }}
+              placeholder="Escribe una observación o comentario sobre el caso..."
+              className={`w-full text-sm border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none ${error ? "border-red-300 bg-red-50" : "border-gray-200"}`}
+            />
+            {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+          </div>
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+            <button onClick={onCerrar} className="text-sm text-gray-600 border border-gray-200 rounded-lg px-4 py-2 hover:bg-white transition-colors">
+              Cancelar
+            </button>
+            <button onClick={handleGuardar} className="text-sm bg-violet-600 text-white rounded-lg px-4 py-2 hover:bg-violet-700 transition-colors font-medium">
+              Agregar comentario
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function SeccionComentariosEquipoTecnico({ comentarios, onAgregar }) {
+  const [modalAbierto, setModalAbierto] = useState(false);
+
+  return (
+    <>
+      <div className="border rounded-xl overflow-hidden border-violet-200">
+        <div className="flex items-center gap-2 px-4 py-3 border-b bg-violet-50 border-violet-200 text-violet-800">
+          <span className="text-base">💬</span>
+          <h3 className="text-sm font-semibold">Comentarios del Equipo Técnico</h3>
+          <span className="ml-auto text-xs font-medium text-violet-400">
+            {comentarios.length} comentario{comentarios.length !== 1 ? "s" : ""}
+          </span>
+          <button
+            type="button"
+            onClick={() => setModalAbierto(true)}
+            className="text-xs font-medium px-2.5 py-1 rounded-lg bg-violet-600 text-white hover:bg-violet-700 transition-colors"
+          >
+            + Comentario
+          </button>
+        </div>
+        {comentarios.length === 0 ? (
+          <p className="text-sm text-gray-400 px-4 py-4 italic">Sin comentarios</p>
+        ) : (
+          <div className="divide-y divide-gray-50">
+            {comentarios.map((c) => (
+              <div key={c.id} className="px-4 py-3">
+                <p className="text-sm text-gray-800 whitespace-pre-wrap">{c.texto}</p>
+                <p className="text-xs text-gray-400 mt-1">{c.fecha}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {modalAbierto && (
+        <ModalAgregarComentario
+          onCerrar={() => setModalAbierto(false)}
+          onGuardar={(texto) => { onAgregar(texto); setModalAbierto(false); }}
+        />
+      )}
+    </>
+  );
+}
+
+export default function TabDerivaciones({ derivaciones, comentariosEquipoTecnico, onAgregarComentario }) {
   return (
     <div className="space-y-4">
       <SeccionMedidasEmergencia items={derivaciones.medidasEmergencia} />
       <SeccionDerivacion titulo="Psicosocial"                   icono="🧠" items={derivaciones.psicosocial} />
       <SeccionDerivacion titulo="Estabilización Socioeconómica" icono="💼" items={derivaciones.estabilizacionSocioeconomica} />
+      <SeccionComentariosEquipoTecnico comentarios={comentariosEquipoTecnico} onAgregar={onAgregarComentario} />
     </div>
   );
 }

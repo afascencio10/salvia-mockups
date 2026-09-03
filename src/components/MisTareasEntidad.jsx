@@ -19,16 +19,11 @@ const estadoRespuestaColor = {
   "Concluido": "bg-green-100 text-green-700",
 };
 
-function ModalCompletarAccion({ tarea, onCerrar, onGuardar }) {
-  const [accionesAdelantadas, setAccionesAdelantadas] = useState([]);
-  const [otraActiva, setOtraActiva] = useState(false);
-  const [otraAccion, setOtraAccion] = useState("");
+function ModalCompletarAccion({ tarea, solicitud, onCerrar, onGuardar }) {
   const [numeroRadicado, setNumeroRadicado] = useState("");
   const [infoAdicional, setInfoAdicional] = useState("");
   const [estadoRespuesta, setEstadoRespuesta] = useState("");
   const [error, setError] = useState("");
-
-  const opcionesAcciones = ACCIONES_ADELANTADAS_POR_ENTIDAD[tarea.entidad] ?? [];
 
   useEffect(() => {
     const handler = (e) => { if (e.key === "Escape") onCerrar(); };
@@ -36,20 +31,11 @@ function ModalCompletarAccion({ tarea, onCerrar, onGuardar }) {
     return () => window.removeEventListener("keydown", handler);
   }, [onCerrar]);
 
-  const toggleAccion = (accion) => {
-    setAccionesAdelantadas((prev) =>
-      prev.includes(accion) ? prev.filter((a) => a !== accion) : [...prev, accion]
-    );
-  };
-
   const handleGuardar = () => {
     if (!estadoRespuesta) { setError("Selecciona el estado general de la Respuesta Institucional"); return; }
-    const accionesFinal = otraActiva && otraAccion.trim()
-      ? [...accionesAdelantadas, `Otra: ${otraAccion.trim()}`]
-      : accionesAdelantadas;
     onGuardar({
       tareaId: tarea.id,
-      accionesAdelantadas: accionesFinal,
+      obligacion: solicitud.obligacion,
       numeroRadicado: numeroRadicado.trim() || null,
       infoAdicional: infoAdicional.trim() || null,
       estadoRespuesta,
@@ -67,57 +53,14 @@ function ModalCompletarAccion({ tarea, onCerrar, onGuardar }) {
           <div className="flex items-start justify-between px-6 py-5 border-b border-gray-100">
             <div>
               <h2 className="text-base font-bold text-gray-900">Completar acción institucional</h2>
-              <p className="text-xs text-gray-400 mt-0.5 leading-snug max-w-xs">{tarea.descripcion}</p>
+              <p className="text-xs font-semibold text-gray-700 mt-1">{solicitud.obligacion}</p>
+              <p className="text-xs text-gray-400 mt-0.5 leading-snug max-w-xs">{solicitud.descripcion}</p>
             </div>
             <button onClick={onCerrar} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors text-lg ml-4 flex-shrink-0">✕</button>
           </div>
 
           <div className="px-6 py-5 space-y-4">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Respuesta Institucional</p>
-
-            {/* Acciones adelantadas */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Acciones adelantadas</label>
-              <div className="flex flex-wrap gap-2">
-                {opcionesAcciones.map((accion) => {
-                  const activo = accionesAdelantadas.includes(accion);
-                  return (
-                    <button
-                      key={accion}
-                      type="button"
-                      onClick={() => toggleAccion(accion)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                        activo
-                          ? "bg-violet-600 text-white border-violet-600"
-                          : "bg-white text-gray-600 border-gray-200 hover:border-violet-300 hover:bg-violet-50"
-                      }`}
-                    >
-                      {activo ? "✓ " : ""}{accion}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => setOtraActiva((v) => !v)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                    otraActiva
-                      ? "bg-violet-600 text-white border-violet-600"
-                      : "bg-white text-gray-600 border-gray-200 hover:border-violet-300 hover:bg-violet-50"
-                  }`}
-                >
-                  {otraActiva ? "✓ " : ""}Otra ¿Cuál?
-                </button>
-              </div>
-              {otraActiva && (
-                <input
-                  type="text"
-                  value={otraAccion}
-                  onChange={(e) => setOtraAccion(e.target.value)}
-                  placeholder="Describe la otra acción adelantada..."
-                  className={`${inputBase} mt-2`}
-                />
-              )}
-            </div>
 
             {/* N° de radicado / NUNC / MP */}
             <div>
@@ -181,23 +124,29 @@ export default function MisTareasEntidad({ onVerCaso, onVerDetalleEntidad }) {
   const [tabActiva, setTabActiva] = useState("pendientes");
   const [filtroDocumento, setFiltroDocumento] = useState("");
   const [filtroCiudad, setFiltroCiudad] = useState("");
-  const [tareaActiva, setTareaActiva] = useState(null);
+  const [itemActivo, setItemActivo] = useState(null);
 
-  const handleCompletar = ({ tareaId, accionesAdelantadas, numeroRadicado, infoAdicional, estadoRespuesta }) => {
+  const handleCompletar = ({ tareaId, obligacion, numeroRadicado, infoAdicional, estadoRespuesta }) => {
     setTareas((prev) =>
-      prev.map((t) =>
-        t.id === tareaId
-          ? {
-              ...t,
-              estado: "Completada",
-              accionesAdelantadas,
-              numeroRadicado,
-              infoAdicional,
-              estadoRespuesta,
-              fechaCompletada: new Date().toISOString().split("T")[0],
-            }
-          : t
-      )
+      prev.map((t) => {
+        if (t.id !== tareaId) return t;
+        const solicitudes = t.solicitudes.map((s) =>
+          s.obligacion === obligacion
+            ? {
+                ...s,
+                completada: true,
+                respuesta: {
+                  numeroRadicado,
+                  infoAdicional,
+                  estadoRespuesta,
+                  fechaCompletada: new Date().toISOString().split("T")[0],
+                },
+              }
+            : s
+        );
+        const todasCompletadas = solicitudes.every((s) => s.completada);
+        return { ...t, solicitudes, estado: todasCompletadas ? "Completada" : "Pendiente" };
+      })
     );
   };
 
@@ -291,17 +240,12 @@ export default function MisTareasEntidad({ onVerCaso, onVerDetalleEntidad }) {
               <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-56">Caso</th>
               <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Acción institucional</th>
               <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Relación con Entidad</th>
-              {tabActiva === "pendientes" ? (
-                <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-32">Acción</th>
-              ) : (
-                <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Gestión realizada</th>
-              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {tareasFiltradas.length === 0 ? (
               <tr>
-                <td colSpan={4} className="text-center py-12 text-gray-400 text-sm">
+                <td colSpan={3} className="text-center py-12 text-gray-400 text-sm">
                   No hay acciones institucionales que coincidan con los filtros
                 </td>
               </tr>
@@ -333,11 +277,36 @@ export default function MisTareasEntidad({ onVerCaso, onVerDetalleEntidad }) {
                   {/* Acción institucional */}
                   <td className="px-5 py-4 align-top">
                     {tarea.solicitudes?.length > 0 ? (
-                      <div className="space-y-2">
+                      <div className="space-y-3">
                         {tarea.solicitudes.map((s) => (
-                          <div key={s.obligacion}>
+                          <div key={s.obligacion} className="border-b border-gray-100 last:border-b-0 pb-3 last:pb-0">
                             <p className="text-xs font-semibold text-gray-700 leading-snug">{s.obligacion}</p>
                             <p className="text-xs text-gray-500 leading-snug">{s.descripcion}</p>
+                            {s.completada ? (
+                              <div className="mt-1.5 space-y-1">
+                                {s.respuesta?.estadoRespuesta && (
+                                  <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${estadoRespuestaColor[s.respuesta.estadoRespuesta] ?? "bg-gray-100 text-gray-600"}`}>
+                                    {s.respuesta.estadoRespuesta}
+                                  </span>
+                                )}
+                                {s.respuesta?.infoAdicional && (
+                                  <p className="text-xs text-gray-600 leading-relaxed">{s.respuesta.infoAdicional}</p>
+                                )}
+                                {s.respuesta?.numeroRadicado && (
+                                  <p className="text-xs text-gray-400">N° radicado: {s.respuesta.numeroRadicado}</p>
+                                )}
+                                {s.respuesta?.fechaCompletada && (
+                                  <p className="text-xs text-gray-400">📅 {s.respuesta.fechaCompletada}</p>
+                                )}
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => setItemActivo({ tarea, solicitud: s })}
+                                className="mt-1.5 text-xs bg-violet-600 text-white px-3 py-1.5 rounded-lg hover:bg-violet-700 transition-colors font-medium"
+                              >
+                                Completar
+                              </button>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -388,39 +357,6 @@ export default function MisTareasEntidad({ onVerCaso, onVerDetalleEntidad }) {
                     )}
                   </td>
 
-                  {/* Acción o Gestión */}
-                  {tabActiva === "pendientes" ? (
-                    <td className="px-5 py-4 align-top">
-                      <button
-                        onClick={() => setTareaActiva(tarea)}
-                        className="text-xs bg-violet-600 text-white px-3 py-1.5 rounded-lg hover:bg-violet-700 transition-colors font-medium"
-                      >
-                        Completar
-                      </button>
-                    </td>
-                  ) : (
-                    <td className="px-5 py-4 align-top">
-                      <div className="space-y-1.5">
-                        {tarea.estadoRespuesta && (
-                          <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${estadoRespuestaColor[tarea.estadoRespuesta] ?? "bg-gray-100 text-gray-600"}`}>
-                            {tarea.estadoRespuesta}
-                          </span>
-                        )}
-                        {tarea.accionesAdelantadas?.length > 0 && (
-                          <p className="text-xs text-gray-600 leading-relaxed">{tarea.accionesAdelantadas.join(", ")}</p>
-                        )}
-                        {tarea.infoAdicional && (
-                          <p className="text-xs text-gray-600 leading-relaxed">{tarea.infoAdicional}</p>
-                        )}
-                        {tarea.numeroRadicado && (
-                          <p className="text-xs text-gray-400">N° radicado: {tarea.numeroRadicado}</p>
-                        )}
-                      </div>
-                      {tarea.fechaCompletada && (
-                        <p className="text-xs text-gray-400 mt-1">📅 {tarea.fechaCompletada}</p>
-                      )}
-                    </td>
-                  )}
                 </tr>
                 );
               })
@@ -429,10 +365,11 @@ export default function MisTareasEntidad({ onVerCaso, onVerDetalleEntidad }) {
         </table>
       </div>
 
-      {tareaActiva && (
+      {itemActivo && (
         <ModalCompletarAccion
-          tarea={tareaActiva}
-          onCerrar={() => setTareaActiva(null)}
+          tarea={itemActivo.tarea}
+          solicitud={itemActivo.solicitud}
+          onCerrar={() => setItemActivo(null)}
           onGuardar={handleCompletar}
         />
       )}

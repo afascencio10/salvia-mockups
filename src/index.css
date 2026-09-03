@@ -10,3 +10,19 @@ body {
   width: 100%;
   min-height: 100svh;
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #form-mecanismo-imprimible,
+  #form-mecanismo-imprimible * {
+    visibility: visible;
+  }
+  #form-mecanismo-imprimible {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+}
