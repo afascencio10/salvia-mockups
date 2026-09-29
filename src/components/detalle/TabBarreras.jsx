@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ModalArticularBarrera from "../ModalArticularBarrera";
 import ModalArticularTarea from "../ModalArticularTarea";
+import ModalRemisionEquipos from "../ModalRemisionEquipos";
 import Collapsible from "../Collapsible";
 import SeccionEntidades from "./SeccionEntidades";
 import SeccionMecanismos from "./SeccionMecanismos";
@@ -30,6 +31,7 @@ export default function TabBarreras({ barreras: barreras_init, onVerDetalle, onV
   const [barreraActiva, setBarreraActiva] = useState(null);
   const [tareaActiva, setTareaActiva] = useState(null);
   const [barreraDeTareaActiva, setBarreraDeTareaActiva] = useState(null);
+  const [modalRemisionAbierto, setModalRemisionAbierto] = useState(false);
 
   const porEstado = {
     Articulando: barreras.filter((b) => b.estado === "Articulando"),
@@ -49,6 +51,17 @@ export default function TabBarreras({ barreras: barreras_init, onVerDetalle, onV
 
   return (
     <div className="space-y-6">
+      {/* Equipo Técnico: remisión directa a otros equipos */}
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => setModalRemisionAbierto(true)}
+          className="text-xs font-semibold px-3.5 py-2 rounded-lg bg-violet-600 text-white hover:bg-violet-700 transition-colors"
+        >
+          + Remisión a equipos
+        </button>
+      </div>
+
       {/* Resumen: Mini dashboard de gestión institucional */}
       <ResumenGestionInstitucional casoId={casoId} barreras={barreras} />
 
@@ -190,6 +203,14 @@ export default function TabBarreras({ barreras: barreras_init, onVerDetalle, onV
             handleGuardarArticulacion(art);
             setBarreraActiva(null);
           }}
+        />
+      )}
+
+      {/* Modal remisión a equipos (Equipo Técnico) */}
+      {modalRemisionAbierto && (
+        <ModalRemisionEquipos
+          onCerrar={() => setModalRemisionAbierto(false)}
+          onGuardar={() => setModalRemisionAbierto(false)}
         />
       )}
     </div>
