@@ -24,6 +24,7 @@ import CasosMecanismo from "./components/CasosMecanismo";
 import MisTareasEntidad from "./components/MisTareasEntidad";
 import ReportarCaso from "./components/ReportarCaso";
 import FormRegistroCaso from "./components/FormRegistroCaso";
+import RegistroSalvia from "./components/RegistroSalvia";
 import DirectorioEntidades from "./components/DirectorioEntidades";
 import { remisionesMedidas } from "./data/remisionesMedidasData";
 import { casos } from "./data/casos";
@@ -47,6 +48,7 @@ const ROLES_SIDEBAR = [
   "Abogado",
   "Psicóloga / Trabajadora Social",
   "Agente de Medidas",
+  "Supervisión del Convenio",
   "Cruz Roja",
 ];
 
@@ -54,6 +56,7 @@ const NAV_ITEMS = [
   { to: "/casos",                 label: "Casos reportados",      icon: "⊞", roles: ["Supervisor", "Agente de Seguimiento"] },
   { to: "/casos-lideresa",             label: "Casos de mis departamentos",    icon: "🧭", roles: ["Lideresa"] },
   { to: "/registro-caso",              label: "Registro de Caso",              icon: "📝", roles: ["Supervisor", "Agente de Seguimiento"] },
+  { to: "/registro-salvia",            label: "Registro SALVIA (nuevo)",       icon: "🧾", roles: ["Supervisor", "Agente de Seguimiento"] },
   { to: "/reportar-caso",              label: "Reportar Caso",                 icon: "🚩", roles: ["Enlace Territorial"] },
   { to: "/seguimientos-area",     label: "Seguimientos área",     icon: "📊", roles: ["Supervisor"] },
   { to: "/mis-seguimientos",      label: "Mis seguimientos",      icon: "📞", roles: ["Agente de Seguimiento"] },
@@ -64,7 +67,7 @@ const NAV_ITEMS = [
   { to: "/remisiones-psicosocial",     label: "Remisiones Psicosocial",        icon: "🧠", roles: ["Supervisor"] },
   { to: "/mis-remisiones-psicosocial", label: "Mis Remisiones Psicosocial",    icon: "🫂", roles: ["Psicóloga / Trabajadora Social"] },
   { to: "/calendario-psicosocial",     label: "Calendario Psicosocial",        icon: "📅", roles: ["Psicóloga / Trabajadora Social"] },
-  { to: "/remisiones-medidas",         label: "Remisiones Medidas",            icon: "🛡️", roles: ["Supervisor", "Cruz Roja"] },
+  { to: "/remisiones-medidas",         label: "Remisiones Medidas",            icon: "🛡️", roles: ["Supervisor", "Equipo Técnico", "Supervisión del Convenio", "Cruz Roja"] },
   { to: "/mis-remisiones-medidas",     label: "Mis Remisiones Medidas",        icon: "🗂️", roles: ["Agente de Medidas"] },
   { to: "/medidas-enlace-territorial", label: "Medidas Territorial",           icon: "🗺️", roles: ["Enlace Territorial"] },
   { to: "/casos-entidad",              label: "Casos Entidad",                 icon: "🏢", roles: ["Entidad"] },
@@ -433,6 +436,7 @@ export default function App() {
         <Route path="/casos-lideresa" element={<CasosLideresaPage />} />
         <Route path="/reportar-caso" element={<ReportarCasoPage />} />
         <Route path="/registro-caso" element={<RegistroCasoPage />} />
+        <Route path="/registro-salvia" element={<RegistroSalvia />} />
         <Route path="/casos/:casoId" element={<DetalleCasoPage />} />
         <Route path="/casos/:casoId/barreras/:barreraId" element={<DetalleBarreraPage />} />
         <Route path="/casos/:casoId/entidades/:entidadId" element={<DetalleEntidadPage />} />

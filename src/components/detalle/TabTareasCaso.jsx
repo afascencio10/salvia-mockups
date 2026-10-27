@@ -198,28 +198,28 @@ const estadoTarea = {
   "En proceso": "bg-blue-100 text-blue-700 border-blue-200",
 };
 
-// ── Medidas: Justificar remisión rechazada ─────────────────────────────────
+// ── Medidas: remisión devuelta por el Equipo Técnico para ajuste ───────────
 function ModalJustificarRemisionMedidas({ onConfirmar, onCerrar }) {
   const [justificacion, setJustificacion] = useState("");
   const [descartar, setDescartar] = useState(false);
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-1">Remisión rechazada a Medidas de Emergencia</h2>
+        <h2 className="text-lg font-bold text-gray-900 mb-1">Remisión devuelta por el Equipo Técnico</h2>
         <p className="text-sm text-gray-500 mb-4">
-          La remisión fue rechazada por el supervisor de medidas. Justifica por qué debe reconsiderarse o descarta la remisión definitivamente.
+          El Equipo Técnico revisó esta remisión a Medidas de Emergencia y la devolvió para ajuste. Corrige o complementa la información señalada y reenvíala para una nueva revisión, o descarta la remisión si ya no aplica.
         </p>
         <div className="bg-red-50 border border-red-100 rounded-xl px-4 py-3 mb-5 text-sm">
-          <p className="font-medium text-red-700 mb-0.5">Motivo de rechazo</p>
-          <p className="text-red-600 text-xs">La medida solicitada no corresponde al protocolo del programa. Debe canalizarse por la ruta judicial.</p>
+          <p className="font-medium text-red-700 mb-0.5">Observaciones del Equipo Técnico</p>
+          <p className="text-red-600 text-xs">La información registrada no permite evidenciar con claridad el riesgo de feminicidio ni el contacto reciente con el agresor. Se requiere ajustar y complementar el registro antes de continuar con el proceso de Medidas de Emergencia.</p>
         </div>
         <div className="space-y-4 mb-6">
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">
-              {descartar ? "Motivo del descarte" : "Justificación para reconsideración"}
+              {descartar ? "Motivo del descarte" : "Ajuste o información complementada"}
             </label>
             <textarea value={justificacion} onChange={(e) => setJustificacion(e.target.value)} rows={4}
-              placeholder={descartar ? "Explica por qué se descarta la remisión definitivamente…" : "Explica por qué el caso sí requiere esta medida de emergencia…"}
+              placeholder={descartar ? "Explica por qué se descarta la remisión definitivamente…" : "Describe la información adicional o el ajuste realizado para que el Equipo Técnico pueda revisar nuevamente el caso…"}
               className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white resize-none" />
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
@@ -231,7 +231,7 @@ function ModalJustificarRemisionMedidas({ onConfirmar, onCerrar }) {
           <button onClick={onCerrar} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">Cancelar</button>
           <button disabled={!justificacion.trim()} onClick={() => onConfirmar({ justificacion, descartar })}
             className={`px-4 py-2 text-sm rounded-lg font-medium text-white transition-colors disabled:opacity-40 ${descartar ? "bg-red-600 hover:bg-red-700" : "bg-violet-600 hover:bg-violet-700"}`}>
-            {descartar ? "Descartar remisión" : "Enviar justificación"}
+            {descartar ? "Descartar remisión" : "Reenviar al Equipo Técnico"}
           </button>
         </div>
       </div>
@@ -250,13 +250,13 @@ function TareaRemisionMedidasRechazada() {
         <span className="text-base mt-0.5 flex-shrink-0">🛡️</span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <p className="font-medium text-gray-800 text-sm">Justificar remisión rechazada a Medidas de Emergencia</p>
+            <p className="font-medium text-gray-800 text-sm">Ajustar remisión devuelta por el Equipo Técnico</p>
             <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${
               estado === "Completada" ? "bg-green-100 text-green-700 border-green-200" : "bg-yellow-100 text-yellow-700 border-yellow-200"
             }`}>{estado}</span>
             {resultado?.descartar && <span className="text-xs px-2 py-0.5 rounded-full border font-medium bg-red-100 text-red-700 border-red-200">Descartada</span>}
           </div>
-          <p className="text-xs text-gray-500 mb-1">La remisión a Medidas de Emergencia fue devuelta. Justifica para reconsideración o descarta definitivamente.</p>
+          <p className="text-xs text-gray-500 mb-1">El Equipo Técnico devolvió la remisión a Medidas de Emergencia para ajuste. Corrige la información señalada y reenvíala para una nueva revisión, o descarta la remisión.</p>
           {resultado?.justificacion && <p className="text-xs text-gray-500 italic line-clamp-2">"{resultado.justificacion}"</p>}
           <p className="text-xs text-gray-400">Agente de Seguimiento</p>
         </div>

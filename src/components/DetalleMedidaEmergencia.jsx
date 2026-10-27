@@ -13,11 +13,11 @@ const TABS = [
   { id: "timeline", label: "Timeline",    icono: "📊" },
 ];
 
-const ROLES = ["Agente Medidas", "Enlace Territorial", "Supervisor Medidas", "Cruz Roja", "Agente Seguimiento"];
+const ROLES = ["Agente Medidas", "Enlace Territorial", "Supervisor Medidas", "Supervisión del Convenio", "Cruz Roja", "Agente Seguimiento"];
 
 const urgenciaBadge = {
-  Alta:  "bg-red-100 text-red-700 border-red-200",
-  Media: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  "Riesgo inminente": "bg-red-100 text-red-700 border-red-200",
+  "Normal":           "bg-yellow-100 text-yellow-700 border-yellow-200",
 };
 
 export default function DetalleMedidaEmergencia({ remision: remisionInicial, onVolver }) {

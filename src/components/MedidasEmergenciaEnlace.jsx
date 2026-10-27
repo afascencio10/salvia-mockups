@@ -4,9 +4,11 @@ import BadgeRiesgo from "./BadgeRiesgo";
 import { remisionesMedidas, ESTADOS_MEDIDA } from "../data/remisionesMedidasData";
 
 const urgenciaBadge = {
-  Alta:  "bg-red-100 text-red-700 border-red-200",
-  Media: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  "Riesgo inminente": "bg-red-100 text-red-700 border-red-200",
+  "Normal":           "bg-yellow-100 text-yellow-700 border-yellow-200",
 };
+
+const ESTADOS_NO_ACTIVOS = ["Pendiente de Revisión", "Por asignar", "Devuelta para justificación", "Devuelta a seguimiento"];
 
 export default function MedidasEmergenciaEnlace() {
   const navigate = useNavigate();
@@ -16,7 +18,7 @@ export default function MedidasEmergenciaEnlace() {
 
   const casosTerritoriales = useMemo(() => {
     return remisionesMedidas.filter((r) => {
-      if (r.estado === "Pendiente asignación" || r.estado === "Rechazada") return false;
+      if (ESTADOS_NO_ACTIVOS.includes(r.estado)) return false;
       if (filtroMun    && !r.caso.municipio.toLowerCase().includes(filtroMun.toLowerCase())) return false;
       if (filtroEstado && r.estado !== filtroEstado) return false;
       if (filtroUrg    && r.urgencia !== filtroUrg) return false;
@@ -53,8 +55,8 @@ export default function MedidasEmergenciaEnlace() {
           <p className="text-2xl font-bold text-yellow-700">{porGestionar}</p>
         </div>
         <div className="bg-red-50 border border-gray-200 rounded-xl px-4 py-3 flex items-center justify-between">
-          <p className="text-xs text-gray-500">Urgencia Alta</p>
-          <p className="text-2xl font-bold text-red-700">{casosTerritoriales.filter((r) => r.urgencia === "Alta").length}</p>
+          <p className="text-xs text-gray-500">Riesgo inminente</p>
+          <p className="text-2xl font-bold text-red-700">{casosTerritoriales.filter((r) => r.urgencia === "Riesgo inminente").length}</p>
         </div>
       </div>
 
@@ -64,13 +66,13 @@ export default function MedidasEmergenciaEnlace() {
           <input placeholder="Municipio" value={filtroMun} onChange={(e) => setFiltroMun(e.target.value)} className={`${inputBase} flex-1`} />
           <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className={`${inputBase} w-48`}>
             <option value="">Todos los estados</option>
-            {Object.keys(ESTADOS_MEDIDA).filter((e) => e !== "Pendiente asignación" && e !== "Rechazada").map((e) => (
+            {Object.keys(ESTADOS_MEDIDA).filter((e) => !ESTADOS_NO_ACTIVOS.includes(e)).map((e) => (
               <option key={e} value={e}>{e}</option>
             ))}
           </select>
           <select value={filtroUrg} onChange={(e) => setFiltroUrg(e.target.value)} className={`${inputBase} w-40`}>
             <option value="">Urgencia</option>
-            {["Alta", "Media"].map((u) => <option key={u} value={u}>{u}</option>)}
+            {["Riesgo inminente", "Normal"].map((u) => <option key={u} value={u}>{u}</option>)}
           </select>
           <button onClick={() => { setFiltroMun(""); setFiltroEstado(""); setFiltroUrg(""); }}
             className="text-sm text-gray-400 hover:text-gray-600 transition-colors px-2">Limpiar</button>

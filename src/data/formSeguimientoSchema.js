@@ -292,6 +292,13 @@ export const SECCIONES_FORM = [
         condicional: { campo: "necesidades_derivacion", valor: true },
       },
       {
+        id: "riesgo_inminente_me",
+        tipo: "boolean",
+        label: "¿Activar Riesgo Inminente para priorizar la gestión del caso en Medidas de Emergencia?",
+        requerido: true,
+        condicional: { campo: "equipos_derivacion", operador: "incluye", valor: "Medidas de Emergencia" },
+      },
+      {
         id: "medidas_emergencia",
         tipo: "multiple",
         label: "¿Cuáles medidas de emergencia?",

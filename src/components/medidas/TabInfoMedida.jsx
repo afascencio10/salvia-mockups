@@ -2,8 +2,8 @@ import { useState } from "react";
 import { AGENTES_MEDIDAS } from "../../data/remisionesMedidasData";
 
 const urgenciaBadge = {
-  Alta:  "bg-red-100 text-red-700 border-red-200",
-  Media: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  "Riesgo inminente": "bg-red-100 text-red-700 border-red-200",
+  "Normal":           "bg-yellow-100 text-yellow-700 border-yellow-200",
 };
 
 export default function TabInfoMedida({ remision, detalle, esSupervisor, onReasignar }) {
@@ -55,7 +55,7 @@ export default function TabInfoMedida({ remision, detalle, esSupervisor, onReasi
           {remision.motivoRechazo && (
             <div className="col-span-2">
               <div className="bg-red-50 border border-red-100 rounded-xl px-4 py-3">
-                <p className="text-xs font-medium text-red-700 mb-0.5">Motivo de rechazo</p>
+                <p className="text-xs font-medium text-red-700 mb-0.5">Motivo de devolución</p>
                 <p className="text-xs text-red-600">{remision.motivoRechazo}</p>
               </div>
             </div>

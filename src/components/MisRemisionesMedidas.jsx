@@ -4,42 +4,59 @@ import BadgeRiesgo from "./BadgeRiesgo";
 import { remisionesMedidas as todasLasRemisiones, ESTADOS_MEDIDA, AGENTES_MEDIDAS } from "../data/remisionesMedidasData";
 
 const urgenciaBadge = {
-  Alta:  "bg-red-100 text-red-700 border-red-200",
-  Media: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  "Riesgo inminente": "bg-red-100 text-red-700 border-red-200",
+  "Normal":           "bg-yellow-100 text-yellow-700 border-yellow-200",
 };
+
+// El Agente de Medidas solo gestiona el ciclo una vez tiene el caso asignado:
+// Asignada → En gestión documental → Aprobadas → En Seguimiento. También es
+// quien confirma, en riesgo inminente (Vía B), que la persona ya está segura.
+const ESTADOS_AGENTE_ME = ["Riesgo inminente: por confirmar seguridad", "Asignada", "En gestión documental", "Aprobadas", "En Seguimiento"];
 
 export default function MisRemisionesMedidas() {
   const navigate = useNavigate();
   const [agenteActivo, setAgenteActivo] = useState("am-1");
 
   const misRemisiones = useMemo(
-    () => todasLasRemisiones.filter((r) => r.agenteAsignado?.id === agenteActivo),
+    () => todasLasRemisiones.filter((r) => r.agenteAsignado?.id === agenteActivo && ESTADOS_AGENTE_ME.includes(r.estado)),
     [agenteActivo]
   );
 
   const [filtroDoc,    setFiltroDoc]    = useState("");
   const [filtroEstado, setFiltroEstado] = useState("");
+  const [filtroUrg,    setFiltroUrg]    = useState("");
 
   const remisionesFiltradas = useMemo(() => {
-    return misRemisiones.filter((r) => {
+    const filtradas = misRemisiones.filter((r) => {
       if (filtroDoc    && !r.caso.docNumero.includes(filtroDoc) && !r.caso.nombre.toLowerCase().includes(filtroDoc.toLowerCase())) return false;
       if (filtroEstado && r.estado !== filtroEstado) return false;
+      if (filtroUrg    && r.urgencia !== filtroUrg) return false;
       return true;
     });
-  }, [misRemisiones, filtroDoc, filtroEstado]);
+    // Los casos de riesgo inminente siempre aparecen primero, sin importar el filtro aplicado.
+    return [...filtradas].sort((a, b) => {
+      const prioridadA = a.urgencia === "Riesgo inminente" ? 0 : 1;
+      const prioridadB = b.urgencia === "Riesgo inminente" ? 0 : 1;
+      return prioridadA - prioridadB;
+    });
+  }, [misRemisiones, filtroDoc, filtroEstado, filtroUrg]);
 
   const stats = useMemo(() => ({
-    total:      misRemisiones.length,
-    activas:    misRemisiones.filter((r) => r.estado === "Asignada" || r.estado === "Por Aprobar").length,
-    aprobadas:  misRemisiones.filter((r) => r.estado === "Aprobada" || r.estado === "Otorgada").length,
-    rechazadas: misRemisiones.filter((r) => r.estado === "Rechazada").length,
+    total:           misRemisiones.length,
+    riesgoInminente: misRemisiones.filter((r) => r.estado === "Riesgo inminente: por confirmar seguridad").length,
+    asignadas:       misRemisiones.filter((r) => r.estado === "Asignada").length,
+    gestion:         misRemisiones.filter((r) => r.estado === "En gestión documental").length,
+    aprobadas:       misRemisiones.filter((r) => r.estado === "Aprobadas").length,
+    seguimiento:     misRemisiones.filter((r) => r.estado === "En Seguimiento").length,
   }), [misRemisiones]);
 
   const STATS_DEF = [
-    { label: "Mis remisiones", key: "total",      color: "text-gray-800",  bg: "bg-white"    },
-    { label: "En gestión",     key: "activas",    color: "text-blue-700",  bg: "bg-blue-50"  },
-    { label: "Aprobadas",      key: "aprobadas",  color: "text-green-700", bg: "bg-green-50" },
-    { label: "Rechazadas",     key: "rechazadas", color: "text-red-700",   bg: "bg-red-50"   },
+    { label: "Mis remisiones",         key: "total",           color: "text-gray-800",  bg: "bg-white"    },
+    { label: "🔥 Riesgo inminente",    key: "riesgoInminente", color: "text-red-700",   bg: "bg-red-50"   },
+    { label: "Asignadas",              key: "asignadas",       color: "text-blue-700",  bg: "bg-blue-50"  },
+    { label: "En gestión documental",  key: "gestion",         color: "text-yellow-700",bg: "bg-yellow-50"},
+    { label: "Aprobadas",              key: "aprobadas",       color: "text-green-700", bg: "bg-green-50" },
+    { label: "En Seguimiento",         key: "seguimiento",     color: "text-teal-700",  bg: "bg-teal-50"  },
   ];
 
   const inputBase = "text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white";
@@ -60,7 +77,7 @@ export default function MisRemisionesMedidas() {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-6 gap-4 mb-6">
         {STATS_DEF.map((s) => (
           <div key={s.key} className={`${s.bg} border border-gray-200 rounded-xl px-4 py-2 flex items-center justify-between`}>
             <p className="text-xs text-gray-500">{s.label}</p>
@@ -75,9 +92,13 @@ export default function MisRemisionesMedidas() {
           <input placeholder="Nombre o número de identidad" value={filtroDoc} onChange={(e) => setFiltroDoc(e.target.value)} className={`${inputBase} flex-1`} />
           <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className={`${inputBase} w-56`}>
             <option value="">Estado remisión</option>
-            {Object.keys(ESTADOS_MEDIDA).map((e) => <option key={e} value={e}>{e}</option>)}
+            {ESTADOS_AGENTE_ME.map((e) => <option key={e} value={e}>{e}</option>)}
           </select>
-          <button onClick={() => { setFiltroDoc(""); setFiltroEstado(""); }}
+          <select value={filtroUrg} onChange={(e) => setFiltroUrg(e.target.value)} className={`${inputBase} w-44`}>
+            <option value="">Urgencia</option>
+            {["Riesgo inminente", "Normal"].map((u) => <option key={u} value={u}>{u}</option>)}
+          </select>
+          <button onClick={() => { setFiltroDoc(""); setFiltroEstado(""); setFiltroUrg(""); }}
             className="text-sm text-gray-400 hover:text-gray-600 transition-colors px-2">Limpiar</button>
         </div>
       </div>
@@ -123,7 +144,13 @@ export default function MisRemisionesMedidas() {
                   className="text-xs text-emerald-600 hover:text-emerald-800 font-medium transition-colors">Ver detalle →</button>
               </div>
               <div>
-                <span className={`inline-block text-xs px-2.5 py-1 rounded-full border font-medium ${ESTADOS_MEDIDA[r.estado]}`}>{r.estado}</span>
+                <span className={`inline-block text-xs px-2.5 py-1 rounded-full border font-medium mb-2 ${ESTADOS_MEDIDA[r.estado]}`}>{r.estado}</span>
+                {r.estado === "Riesgo inminente: por confirmar seguridad" && (
+                  <button onClick={() => navigate(`/medidas-emergencia/${r.id}`)}
+                    className="block text-xs bg-violet-600 hover:bg-violet-700 text-white font-medium px-3 py-1.5 rounded-lg transition-colors">
+                    🔥 Confirmar seguridad
+                  </button>
+                )}
               </div>
             </div>
           ))
