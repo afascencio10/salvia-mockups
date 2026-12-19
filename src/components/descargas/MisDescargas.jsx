@@ -16,7 +16,7 @@ export default function MisDescargas() {
   return (
     <div data-testid="mis-descargas">
       <div className="mb-4 rounded-xl border border-dashed border-violet-300 bg-violet-50/60 px-4 py-2.5 text-xs text-violet-900">
-        <span className="font-semibold">Vista preliminar.</span> «Mis descargas» se mockeará completa en la siguiente pantalla; aquí se
+        <span className="font-semibold">Vista preliminar.</span> «Mis descargas» se mockeará completa en su propia pantalla; aquí se
         ven las solicitudes de esta demostración, con las columnas definidas en la especificación.
       </div>
 
@@ -78,12 +78,12 @@ export default function MisDescargas() {
                         Ver progreso
                       </Link>
                       {t.estado === "listo" && (
-                        <button type="button" disabled title="Se mockea en la siguiente pantalla" className="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-400 cursor-not-allowed">
+                        <button type="button" disabled title="Se mockeará en la pantalla de «Mis descargas»; por ahora usa «Ver progreso»" className="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-400 cursor-not-allowed">
                           Descargar
                         </button>
                       )}
                       {(t.estado === "fallido" || t.estado === "expirado") && (
-                        <button type="button" disabled title="Se mockea en la siguiente pantalla" className="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-400 cursor-not-allowed">
+                        <button type="button" disabled title="Se mockeará en la pantalla de «Mis descargas»; por ahora usa «Ver progreso»" className="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-400 cursor-not-allowed">
                           Ejecutar de nuevo
                         </button>
                       )}
