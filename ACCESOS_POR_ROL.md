@@ -19,6 +19,7 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | Rol | Descripción |
 |---|---|
 | **Supervisor** | Coordina el equipo de agentes, reasigna casos/seguimientos, aprueba gestiones. |
+| **Administrador** | Administra la plataforma. Por ahora solo tiene la pantalla de Descargas (rol `ad` de la especificación de descargas). |
 | **Agente de Seguimiento** | Ejecuta los seguimientos con la víctima, gestiona el caso día a día. |
 | **Enlace Territorial** | Gestiona barreras y entidades en campo; reporta casos nuevos que encuentra en territorio. |
 | **Entidad** | Usuario de una institución externa (Policía, Hospital, Fiscalía, etc.) referida en un caso. |
@@ -46,6 +47,17 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | Detalle Remisión Psicosocial | `/remisiones-psicosocial/:remisionId` | ❌ No (deep-link) | 🔍 Inferido |
 | Remisiones Medidas | `/remisiones-medidas` | ✅ Sí | 📄 Doc previa (`PANTALLAS.md`) |
 | Detalle Medida de Emergencia | `/medidas-emergencia/:medidaId` | ❌ No (deep-link) | ✅ Código — selector de rol |
+| Descargas | `/descargas` | ✅ Sí | Especificación de descargas (solo Supervisor y Administrador) |
+| Mis descargas | `/descargas/mis-descargas` | ❌ No (pestaña de Descargas) | Especificación de descargas |
+| Seguimiento de una descarga | `/descargas/:trabajoId` | ❌ No (deep-link al confirmar) | Especificación de descargas |
+
+### Administrador
+
+| Pantalla | Ruta | En Sidebar | Fuente |
+|---|---|---|---|
+| Descargas | `/descargas` | ✅ Sí | Especificación de descargas (solo Supervisor y Administrador) |
+| Mis descargas | `/descargas/mis-descargas` | ❌ No (pestaña de Descargas) | Especificación de descargas |
+| Seguimiento de una descarga | `/descargas/:trabajoId` | ❌ No (deep-link al confirmar) | Especificación de descargas |
 
 ### Agente de Seguimiento
 
@@ -119,7 +131,7 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 
 ## Anexo — Todas las pantallas (vista cruzada)
 
-16 pantallas están en el Sidebar; 6 son solo accesibles por navegación interna (todas ellas pantallas de "Detalle" o modales de pantalla completa).
+17 pantallas están en el Sidebar; 8 son solo accesibles por navegación interna (pantallas de "Detalle", modales de pantalla completa y las pestañas de Descargas).
 
 | Pantalla | Ruta | En Sidebar |
 |---|---|---|
@@ -145,5 +157,8 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | Casos Entidad | `/casos-entidad` | ✅ |
 | Mis Tareas Entidad | `/mis-tareas-entidad` | ✅ |
 | Directorio de Entidades | `/directorio-entidades` | ✅ |
+| Descargas | `/descargas` | ✅ |
+| Mis descargas | `/descargas/mis-descargas` | ❌ |
+| Seguimiento de una descarga | `/descargas/:trabajoId` | ❌ |
 
 **Fuente de la lista:** `src/App.jsx` — `NAV_ITEMS` (sidebar) y `<Routes>` (todas las rutas registradas).

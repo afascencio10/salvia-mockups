@@ -26,6 +26,10 @@ import ReportarCaso from "./components/ReportarCaso";
 import FormRegistroCaso from "./components/FormRegistroCaso";
 import RegistroSalvia from "./components/RegistroSalvia";
 import DirectorioEntidades from "./components/DirectorioEntidades";
+import DescargasLayout from "./components/descargas/DescargasLayout";
+import Descargas from "./components/descargas/Descargas";
+import MisDescargas from "./components/descargas/MisDescargas";
+import DescargaProgreso from "./components/descargas/DescargaProgreso";
 import { remisionesMedidas } from "./data/remisionesMedidasData";
 import { casos } from "./data/casos";
 import { detallesPorCaso, generarDetalleGenerico } from "./data/detalleCaso";
@@ -38,6 +42,7 @@ const ROL_TODOS = "Todos";
 const ROLES_SIDEBAR = [
   ROL_TODOS,
   "Supervisor",
+  "Administrador",
   "Agente de Seguimiento",
   "Enlace Territorial",
   "Lideresa",
@@ -74,6 +79,7 @@ const NAV_ITEMS = [
   { to: "/casos-mecanismo",            label: "Casos Mecanismo",               icon: "⚖️", roles: ["Mecanismo"] },
   { to: "/mis-tareas-entidad",         label: "Mis Tareas Entidad",            icon: "📥", roles: ["Entidad"] },
   { to: "/directorio-entidades",       label: "Directorio de Entidades",       icon: "📍", roles: ["Enlace Territorial", "Agente de Seguimiento"] },
+  { to: "/descargas",                  label: "Descargas",                     icon: "⬇️", roles: ["Supervisor", "Administrador"] },
 ];
 
 // ── Layout (sidebar + main) ──────────────────────────────────────────────────
@@ -459,6 +465,11 @@ export default function App() {
         <Route path="/casos-mecanismo" element={<CasosMecanismoPage />} />
         <Route path="/mis-tareas-entidad" element={<MisTareasEntidadPage />} />
         <Route path="/directorio-entidades" element={<DirectorioEntidades />} />
+        <Route path="/descargas" element={<DescargasLayout />}>
+          <Route index element={<Descargas />} />
+          <Route path="mis-descargas" element={<MisDescargas />} />
+          <Route path=":trabajoId" element={<DescargaProgreso />} />
+        </Route>
         <Route path="*" element={<Navigate to="/mis-seguimientos" replace />} />
       </Route>
     </Routes>
