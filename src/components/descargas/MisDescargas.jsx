@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { MAX_EN_PROGRESO } from "../../data/descargasData";
 import { fmtFecha, fmtFechaHora, fmtNum, tamanoAproximado } from "./descargasLogica";
@@ -10,14 +11,56 @@ function resumenCorto(solicitud) {
   return todos.length === 1 ? todos[0] : `${todos[0]} (+${todos.length - 1})`;
 }
 
+const filasYTamano = (solicitud) => `${fmtNum(solicitud.registros)} filas · ${tamanoAproximado(solicitud.registros)}`;
+
+// Confirmación de la descarga simulada. En la plataforma el navegador guardaría el archivo; aquí solo se avisa.
+function AvisoDescarga({ trabajo, onCerrar }) {
+  const s = trabajo.solicitud;
+  return (
+    <div
+      role="status"
+      data-testid="aviso-descarga-lista"
+      data-trabajo={trabajo.id}
+      className="fixed bottom-6 right-6 z-50 flex w-96 max-w-[calc(100vw-3rem)] items-start gap-3 rounded-xl border border-green-200 bg-white p-4 shadow-lg"
+    >
+      <span
+        aria-hidden="true"
+        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-100 text-sm font-bold text-green-700"
+      >
+        ✓
+      </span>
+      <p className="flex-1 text-sm text-gray-700">
+        <span className="font-semibold text-gray-900">Descarga simulada.</span> En la plataforma el navegador guardaría «
+        {s.nombreArchivo}» ({filasYTamano(s)}) en tu computador. Este mockup no genera ningún archivo.
+      </p>
+      <button
+        type="button"
+        data-testid="cerrar-aviso-descarga"
+        aria-label="Cerrar aviso"
+        onClick={onCerrar}
+        className="-mr-1 -mt-1 rounded-full px-2 py-1 text-lg leading-none text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
 export default function MisDescargas() {
   const { trabajos, enProgreso } = useOutletContext();
+  // Solo se guarda el id: si la solicitud desaparece de la lista (p. ej. se vacía desde el panel de demostración), el aviso también.
+  const [idDescargado, setIdDescargado] = useState(null);
+  const descargado = trabajos.find((t) => t.id === idDescargado) || null;
 
   return (
     <div data-testid="mis-descargas">
-      <div className="mb-4 rounded-xl border border-dashed border-violet-300 bg-violet-50/60 px-4 py-2.5 text-xs text-violet-900">
-        <span className="font-semibold">Vista preliminar.</span> «Mis descargas» se mockeará completa en su propia pantalla; aquí se
-        ven las solicitudes de esta demostración, con las columnas definidas en la especificación.
+      <div
+        data-testid="mis-descargas-nota-demo"
+        className="mb-4 rounded-xl border border-dashed border-violet-300 bg-violet-50/60 px-4 py-2.5 text-xs text-violet-900"
+      >
+        <span className="font-semibold">Datos de demostración.</span> La lista arranca con solicitudes de ejemplo de días
+        anteriores; las descargas que pidas ahora aparecen arriba. Desde «Opciones de demostración» puedes vaciarla o
+        restaurar el historial de ejemplo.
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -63,13 +106,11 @@ export default function MisDescargas() {
                   <td className="px-4 py-3 text-gray-600 max-w-xs">{resumenCorto(t.solicitud)}</td>
                   <td className="px-4 py-3"><BadgeEstado estado={t.estado} /></td>
                   <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
-                    {t.estado === "listo"
-                      ? `${fmtNum(t.solicitud.registros)} filas · ${tamanoAproximado(t.solicitud.registros)}`
-                      : "—"}
+                    {t.estado === "listo" ? filasYTamano(t.solicitud) : "—"}
                   </td>
                   <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{t.venceEn ? fmtFecha(t.venceEn) : "—"}</td>
                   <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-3">
                       <Link
                         to={`/descargas/${t.id}`}
                         data-testid="ver-progreso"
@@ -77,14 +118,16 @@ export default function MisDescargas() {
                       >
                         Ver progreso
                       </Link>
+                      {/* Solo se descarga lo que está listo; no hay «Ejecutar de nuevo»: una descarga fallida o expirada se pide otra vez desde «Descargas». */}
                       {t.estado === "listo" && (
-                        <button type="button" disabled title="Se mockeará en la pantalla de «Mis descargas»; por ahora usa «Ver progreso»" className="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-400 cursor-not-allowed">
+                        <button
+                          type="button"
+                          data-testid="btn-descargar-fila"
+                          aria-label={`Descargar ${t.solicitud.nombreArchivo}`}
+                          onClick={() => setIdDescargado(t.id)}
+                          className="whitespace-nowrap rounded-full bg-violet-600 px-3.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-violet-700"
+                        >
                           Descargar
-                        </button>
-                      )}
-                      {(t.estado === "fallido" || t.estado === "expirado") && (
-                        <button type="button" disabled title="Se mockeará en la pantalla de «Mis descargas»; por ahora usa «Ver progreso»" className="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-400 cursor-not-allowed">
-                          Ejecutar de nuevo
                         </button>
                       )}
                     </div>
@@ -95,6 +138,8 @@ export default function MisDescargas() {
           </table>
         </div>
       )}
+
+      {descargado && <AvisoDescarga trabajo={descargado} onCerrar={() => setIdDescargado(null)} />}
     </div>
   );
 }

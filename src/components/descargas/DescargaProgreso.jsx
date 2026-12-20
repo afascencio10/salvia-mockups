@@ -1,15 +1,16 @@
 // Página de una descarga (/descargas/:trabajoId): sigue el avance del trabajo con polling y cubre los casos
 //   · la descarga no existe (o es de otra persona) → «No encontramos esta descarga»
 //   · está en progreso (en cola o en ejecución)   → barra de avance, pasos y aviso del correo
-//   · ya terminó (lista, fallida o expirada)       → descarga del archivo o «Ejecutar de nuevo»
+//   · ya terminó (lista, fallida o expirada)       → descarga del archivo, o «Nueva descarga» si no hay archivo
+// No existe «Ejecutar de nuevo»: una descarga fallida o expirada no se relanza, se pide otra desde «Descargas».
 // La página no lee los trabajos directamente: los consulta a una API simulada (descargasApi.js) cada pocos
 // segundos (sondeoDescarga.js), igual que lo haría contra el servidor.
 import { useState } from "react";
-import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
-import { MAX_EN_PROGRESO, VIGENCIA_DIAS } from "../../data/descargasData";
+import { Link, useParams } from "react-router-dom";
+import { VIGENCIA_DIAS } from "../../data/descargasData";
 import { fmtFecha, fmtFechaHora, fmtNum } from "./descargasLogica";
 import { INTERVALO_CONSULTA_MS } from "./descargasSimulacion";
-import { EN_PROGRESO, ESTADOS, ejecutarDeNuevo } from "./descargasTrabajos";
+import { EN_PROGRESO, ESTADOS } from "./descargasTrabajos";
 import { usePollingDescarga } from "./sondeoDescarga";
 import BadgeEstado from "./BadgeEstado";
 import PanelDemoSeguimiento from "./PanelDemoSeguimiento";
@@ -32,11 +33,11 @@ const ENCABEZADOS = {
   fallido: {
     titulo: "No se pudo generar el archivo",
     detalle:
-      "Algo falló mientras se generaba. El detalle técnico queda en el registro de la plataforma. Puedes ejecutar la descarga de nuevo con los mismos filtros.",
+      "Algo falló mientras se generaba. El detalle técnico queda en el registro de la plataforma. Si todavía necesitas los datos, haz una solicitud nueva.",
   },
   expirado: {
     titulo: "El archivo ya no está disponible",
-    detalle: `Los archivos se conservan ${VIGENCIA_DIAS} días. Puedes ejecutar la descarga de nuevo con los mismos filtros: se crea una descarga nueva con su propia dirección.`,
+    detalle: `Los archivos se conservan ${VIGENCIA_DIAS} días. Si todavía necesitas los datos, haz una solicitud nueva.`,
   },
 };
 
@@ -92,15 +93,31 @@ function Dato({ titulo, children, testid }) {
   );
 }
 
-function AccionesDeSalida() {
+// Sin archivo (fallida o expirada) no hay nada que descargar ni relanzar: la acción principal es pedir otra descarga.
+function AccionesDeSalida({ estado }) {
+  const sinArchivo = estado === "fallido" || estado === "expirado";
   return (
     <div className="flex flex-wrap gap-2">
-      <Link to="/descargas" className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50">
-        Volver a «Descargas»
-      </Link>
+      {sinArchivo ? (
+        <Link
+          to="/descargas"
+          data-testid="btn-nueva-descarga"
+          className="rounded-full bg-violet-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-violet-700"
+        >
+          Nueva descarga
+        </Link>
+      ) : (
+        <Link to="/descargas" className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50">
+          Volver a «Descargas»
+        </Link>
+      )}
       <Link
         to="/descargas/mis-descargas"
-        className="rounded-full bg-violet-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-violet-700"
+        className={
+          sinArchivo
+            ? "rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+            : "rounded-full bg-violet-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-violet-700"
+        }
       >
         Ver «Mis descargas»
       </Link>
@@ -436,46 +453,6 @@ function BloqueListo({ d }) {
   );
 }
 
-// «Ejecutar de nuevo» (fallida o expirada): crea una descarga nueva con los mismos filtros y una dirección nueva.
-function BloqueReintento({ d }) {
-  const navigate = useNavigate();
-  const { limiteAlcanzado } = useOutletContext();
-  const [sinCupo, setSinCupo] = useState(false);
-  const bloqueado = limiteAlcanzado || sinCupo;
-
-  const ejecutar = () => {
-    const nueva = ejecutarDeNuevo(d.id);
-    if (nueva) navigate(`/descargas/${nueva.id}`);
-    else setSinCupo(true);
-  };
-
-  return (
-    <div data-testid="bloque-reintento" className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 flex-1 basis-72 text-sm text-gray-700">
-          Se crea una descarga nueva con los mismos filtros y una dirección nueva. Cuenta como una de tus {MAX_EN_PROGRESO} descargas
-          en progreso.
-        </p>
-        <button
-          type="button"
-          data-testid="btn-ejecutar-de-nuevo"
-          disabled={bloqueado}
-          aria-describedby={bloqueado ? "reintento-sin-cupo" : undefined}
-          onClick={ejecutar}
-          className="shrink-0 rounded-full bg-violet-600 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-700 disabled:cursor-not-allowed disabled:bg-gray-300"
-        >
-          Ejecutar de nuevo
-        </button>
-      </div>
-      {bloqueado && (
-        <p id="reintento-sin-cupo" data-testid="reintento-sin-cupo" className="mt-2 text-sm text-red-700">
-          Ya tienes {MAX_EN_PROGRESO} descargas en progreso, el máximo permitido. Podrás ejecutarla de nuevo cuando termine alguna.
-        </p>
-      )}
-    </div>
-  );
-}
-
 function vigenciaTexto(d) {
   if (d.estado === "listo") return `${fmtFecha(d.venceEn)} ${horaDe(d.terminadaEn)}`.trim();
   if (d.estado === "expirado") return d.venceEn ? `Venció el ${fmtFecha(d.venceEn)}` : "Ya venció";
@@ -584,11 +561,6 @@ function VistaDescarga({ sondeo }) {
             <BloqueListo d={d} />
           </div>
         )}
-        {(d.estado === "fallido" || d.estado === "expirado") && (
-          <div className="mt-6">
-            <BloqueReintento d={d} />
-          </div>
-        )}
         {(enProgreso || d.estado === "listo") && (
           <div className="mt-4">
             <AvisoCorreo d={d} />
@@ -601,7 +573,7 @@ function VistaDescarga({ sondeo }) {
         </div>
 
         <div className="mt-5 border-t border-gray-100 pt-4">
-          <AccionesDeSalida />
+          <AccionesDeSalida estado={d.estado} />
         </div>
       </section>
 

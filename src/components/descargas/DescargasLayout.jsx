@@ -1,9 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { MAX_EN_PROGRESO } from "../../data/descargasData";
+import { HISTORIAL_DEMO } from "../../data/descargasHistorialDemo";
 import { HOY, fmtFecha } from "./descargasLogica";
 import { guardarModoSimulacion, leerModoSimulacion } from "./descargasSimulacion";
-import { contarEnProgreso, fijarEnProgreso, reiniciarTrabajos, sincronizarSimulacion, useTrabajos } from "./descargasTrabajos";
+import {
+  contarEnProgreso,
+  fijarEnProgreso,
+  restaurarHistorial,
+  sincronizarSimulacion,
+  useTrabajos,
+  vaciarTrabajos,
+} from "./descargasTrabajos";
 
 const CLAVE_REVISION = "salvia-descargas-modo-revision";
 
@@ -176,15 +184,28 @@ export default function DescargasLayout() {
             </div>
             <div>
               <p className="text-xs font-semibold text-violet-900 mb-1.5">Datos de la demostración</p>
-              <button
-                type="button"
-                data-testid="demo-reiniciar"
-                onClick={reiniciarTrabajos}
-                className="rounded-lg border border-violet-300 bg-white px-3 py-1.5 text-sm text-violet-700 hover:bg-violet-100"
-              >
-                Reiniciar descargas simuladas
-              </button>
-              <p className="text-[11px] text-violet-800/70 mt-1.5">Borra las solicitudes de «Mis descargas» y deja el contador en 0.</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="demo-restaurar-historial"
+                  onClick={restaurarHistorial}
+                  className="rounded-lg border border-violet-300 bg-white px-3 py-1.5 text-sm text-violet-700 hover:bg-violet-100"
+                >
+                  Restaurar historial de ejemplo
+                </button>
+                <button
+                  type="button"
+                  data-testid="demo-vaciar"
+                  onClick={vaciarTrabajos}
+                  className="rounded-lg border border-violet-300 bg-white px-3 py-1.5 text-sm text-violet-700 hover:bg-violet-100"
+                >
+                  Vaciar «Mis descargas»
+                </button>
+              </div>
+              <p className="text-[11px] text-violet-800/70 mt-1.5">
+                «Mis descargas» arranca con {HISTORIAL_DEMO.length} solicitudes de ejemplo. Restaurar las devuelve a ese estado
+                (se pierden las que hayas pedido); vaciar la deja sin ninguna y el contador en 0.
+              </p>
             </div>
           </div>
         )}

@@ -1,7 +1,7 @@
 // Pantalla «Descargas» — página de una descarga (/descargas/:id) con polling.
 //   · la descarga no existe  → «No encontramos esta descarga» (una sola consulta, 404) y se deja de consultar
 //   · está en progreso       → barra de avance, consulta cada 3 s, aviso del correo al que llegará la notificación
-//   · ya terminó             → lista (descargar), fallida o expirada («Ejecutar de nuevo»)
+//   · ya terminó             → lista (descargar), fallida o expirada (sin «Ejecutar de nuevo»: se pide otra descarga)
 //   · sin conexión           → conserva lo mostrado, avisa y reintenta con esperas crecientes
 //
 // El polling se prueba con el reloj del navegador detenido (`page.clock`): el tiempo solo avanza cuando la prueba lo
@@ -18,8 +18,8 @@ import {
   ejecucionMs,
   lineaDeTiempo,
 } from "../src/components/descargas/descargasSimulacion.js";
-import { MAX_EN_PROGRESO, VIGENCIA_DIAS } from "../src/data/descargasData.js";
-import { HOY, abrirDemo, abrirDescargas, descargable, elegirDescargable, esperadoTodo, expect, fijarEnProgreso, fmtFecha, fmtNum, test } from "./descargas-helpers.js";
+import { VIGENCIA_DIAS } from "../src/data/descargasData.js";
+import { HOY, abrirDemo, abrirDescargas, descargable, elegirDescargable, esperadoTodo, expect, fmtFecha, fmtNum, test } from "./descargas-helpers.js";
 
 test.use({ locale: "es-CO" });
 
@@ -392,7 +392,7 @@ test.describe("Seguimiento de la descarga · estados", () => {
     await expect(indicador(page)).toContainText(/Se actualiza solo cada 3 s|Consultando/);
   });
 
-  test("fallida: mensaje claro sin detalle técnico, sin aviso de correo y «Ejecutar de nuevo» crea otra descarga", async ({ page }) => {
+  test("fallida: mensaje claro sin detalle técnico ni aviso de correo, sin «Ejecutar de nuevo»: se pide una descarga nueva", async ({ page }) => {
     await abrirDescargas(page);
     const id = await pedirDescargaTodo(page, 3);
     await page.getByTestId("demo-estado-fallido").click();
@@ -406,25 +406,29 @@ test.describe("Seguimiento de la descarga · estados", () => {
     await expect(page.getByTestId("indicador-sondeo")).toHaveAttribute("data-modo", "detenido");
     await expect(contador(page)).toHaveAttribute("data-en-progreso", "0");
 
-    await page.getByTestId("btn-ejecutar-de-nuevo").click();
-    await expect(page).toHaveURL(UUID);
-    const nuevo = idDeLaUrl(page);
+    // No se puede relanzar (DEC-18): el mensaje manda a hacer una solicitud nueva y la salida principal es «Nueva descarga».
+    await expect(page.getByText("Si todavía necesitas los datos, haz una solicitud nueva.")).toBeVisible();
+    await expect(page.getByText(/ejecutar(la)? de nuevo/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /ejecutar/i })).toHaveCount(0);
+    await expect(page.getByTestId("btn-descargar-archivo")).toHaveCount(0);
+    await page.getByTestId("btn-nueva-descarga").click();
+    await expect(page).toHaveURL(/\/descargas$/);
+    await expect(page.getByTestId("tab-nueva")).toHaveAttribute("aria-current", "page");
+
+    // La solicitud nueva es otra descarga, con otro identificador y contando para el límite; la fallida se queda como registro.
+    const nuevo = await pedirDescargaTodo(page, 3);
     expect(nuevo).not.toBe(id);
     await expect(estadoDe(page)).toHaveAttribute("data-trabajo", nuevo);
     await expect(estadoDe(page)).toHaveAttribute("data-estado", "en_cola");
-    await expect(page.getByTestId("progreso-descargable")).toHaveText(descargable(3).nombre);
     await expect(contador(page)).toHaveAttribute("data-en-progreso", "1");
-
-    // La fallida sigue en «Mis descargas», junto con la nueva.
     await page.getByTestId("tab-mis-descargas").click();
     await expect(page.getByTestId("fila-trabajo")).toHaveCount(2);
     await expect(page.locator(`[data-trabajo="${id}"]`).getByTestId("estado-trabajo")).toHaveText("Fallido");
   });
 
-  test("expirada: «El archivo ya no está disponible» y se puede ejecutar de nuevo con los mismos filtros", async ({ page }) => {
+  test("expirada: «El archivo ya no está disponible», sin descarga ni «Ejecutar de nuevo»; la salida es «Nueva descarga»", async ({ page }) => {
     await abrirDescargas(page);
     await pedirDescargaTodo(page, 3);
-    const filtros = await page.getByTestId("progreso-filtros").innerText();
     await page.getByTestId("demo-estado-listo").click();
     await page.getByTestId("demo-estado-expirado").click();
 
@@ -435,26 +439,12 @@ test.describe("Seguimiento de la descarga · estados", () => {
     await expect(page.getByTestId("pasos-descarga")).toHaveCount(0);
     await expect(page.getByTestId("progreso-vigencia")).toContainText("Venció el 23/12/2026");
 
-    await page.getByTestId("btn-ejecutar-de-nuevo").click();
-    await expect(page).toHaveURL(UUID);
-    await expect(page.getByTestId("progreso-filtros")).toHaveText(filtros);
-    await expect(estadoDe(page)).toHaveAttribute("data-estado", "en_cola");
-  });
-
-  test("«Ejecutar de nuevo» respeta el máximo de descargas en progreso", async ({ page }) => {
-    await abrirDescargas(page);
-    await pedirDescargaTodo(page, 3);
-    await page.getByTestId("demo-estado-fallido").click();
-    await expect(page.getByTestId("btn-ejecutar-de-nuevo")).toBeEnabled();
-    await expect(page.getByTestId("reintento-sin-cupo")).toHaveCount(0);
-
-    await fijarEnProgreso(page, MAX_EN_PROGRESO);
-    await expect(page.getByTestId("btn-ejecutar-de-nuevo")).toBeDisabled();
-    await expect(page.getByTestId("reintento-sin-cupo")).toContainText(`Ya tienes ${MAX_EN_PROGRESO} descargas en progreso`);
-
-    await fijarEnProgreso(page, MAX_EN_PROGRESO - 1);
-    await expect(page.getByTestId("btn-ejecutar-de-nuevo")).toBeEnabled();
-    await expect(page.getByTestId("reintento-sin-cupo")).toHaveCount(0);
+    await expect(page.getByText(`Los archivos se conservan ${VIGENCIA_DIAS} días. Si todavía necesitas los datos, haz una solicitud nueva.`)).toBeVisible();
+    await expect(page.getByText(/ejecutar(la)? de nuevo/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /ejecutar/i })).toHaveCount(0);
+    await page.getByTestId("btn-nueva-descarga").click();
+    await expect(page).toHaveURL(/\/descargas$/);
+    await expect(page.getByTestId("pantalla-descargas")).toBeVisible();
   });
 
   test("el detalle de la solicitud conserva descargable, filtros, registros, archivo, fechas e identificador", async ({ page }) => {

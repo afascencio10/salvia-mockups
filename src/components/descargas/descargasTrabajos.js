@@ -5,8 +5,13 @@
 //
 // Cada trabajo creado por la persona avanza solo con el reloj (ver descargasSimulacion.js) salvo que se haya
 // fijado a mano su estado con los botones de demostración; ese avance es el que consulta la página de la descarga.
+//
+// Con fines de demostración, la primera vez que se abre el mockup (sin nada guardado) la lista arranca con un
+// historial de ejemplo (src/data/descargasHistorialDemo.js). Desde el panel de demostración se puede vaciar la lista
+// o restaurar ese historial.
 import { useSyncExternalStore } from "react";
 import { MAX_EN_PROGRESO, VIGENCIA_DIAS } from "../../data/descargasData";
+import { HISTORIAL_DEMO } from "../../data/descargasHistorialDemo";
 import { HOY, sumarDias } from "./descargasLogica";
 import {
   COLA_MS,
@@ -17,7 +22,9 @@ import {
   lineaDeTiempo,
 } from "./descargasSimulacion";
 
-const CLAVE = "salvia-descargas-mockup-v1";
+// Se cambia el sufijo cuando la forma de lo guardado cambia, para que los navegadores que ya abrieron el mockup
+// también arranquen con el historial de ejemplo (v2: historial de demostración y sin «Ejecutar de nuevo»).
+const CLAVE = "salvia-descargas-mockup-v2";
 
 export const ESTADOS = {
   en_cola: { etiqueta: "En cola", clases: "bg-amber-50 text-amber-700 border-amber-200" },
@@ -31,13 +38,20 @@ export const EN_PROGRESO = ["en_cola", "en_ejecucion"];
 
 const VACIO = { trabajos: [] };
 
+// Historial de ejemplo: solicitudes terminadas de días anteriores (ninguna en progreso, así que el cupo arranca libre).
+const estadoInicial = () => ({
+  trabajos: HISTORIAL_DEMO.map((t) => ({ ...t, correo: CORREO_NOTIFICACION, sim: null })),
+});
+
+// Sin nada guardado (o con algo ilegible) arranca con el historial de ejemplo; una lista vacía guardada se respeta.
 function cargar() {
   try {
     const crudo = typeof localStorage === "undefined" ? null : localStorage.getItem(CLAVE);
-    const v = crudo ? JSON.parse(crudo) : null;
-    return v && Array.isArray(v.trabajos) ? v : VACIO;
+    if (crudo === null) return estadoInicial();
+    const v = JSON.parse(crudo);
+    return v && Array.isArray(v.trabajos) ? v : estadoInicial();
   } catch {
-    return VACIO;
+    return estadoInicial();
   }
 }
 
@@ -94,12 +108,6 @@ function nuevoId() {
   });
 }
 
-// Nombre del archivo a partir del patrón de la solicitud (p. ej. «registro_formulario2_AAAAMMDD_HHMMSS.csv»).
-function nombreDesdePatron(patron, ahora = new Date()) {
-  const hora = `${pad(ahora.getHours())}${pad(ahora.getMinutes())}${pad(ahora.getSeconds())}`;
-  return patron.replace("AAAAMMDD", HOY.replaceAll("-", "")).replace("HHMMSS", hora);
-}
-
 const lineaNueva = (registros) => ({ colaMs: COLA_MS, ejecucionMs: ejecucionMs(registros) });
 
 // ── Operaciones ───────────────────────────────────────────────────────────────
@@ -122,14 +130,8 @@ export function crearTrabajo(solicitud) {
   return trabajo;
 }
 
-// Vuelve a pedir una descarga ya existente (fallida o expirada) con la misma solicitud.
-// Cuenta para el límite como cualquier otra: si el cupo está lleno devuelve null.
-export function ejecutarDeNuevo(id) {
-  const original = leerTrabajo(id);
-  if (!original) return null;
-  const s = original.solicitud;
-  return crearTrabajo({ ...s, nombreArchivo: s.patron ? nombreDesdePatron(s.patron) : s.nombreArchivo });
-}
+// No existe «Ejecutar de nuevo»: una descarga fallida o expirada no se relanza, la persona hace una solicitud nueva
+// desde «Descargas» y esa cuenta para el límite como cualquier otra (decisión DEC-18 de la especificación).
 
 // Fija el estado de un trabajo a mano (botones de demostración). El trabajo deja de avanzar solo.
 export function cambiarEstado(id, nuevoEstado) {
@@ -250,6 +252,12 @@ export function fijarEnProgreso(n) {
   publicar({ trabajos });
 }
 
-export function reiniciarTrabajos() {
+// Panel de demostración: deja «Mis descargas» sin ninguna solicitud…
+export function vaciarTrabajos() {
   publicar({ trabajos: [] });
+}
+
+// …o la devuelve al historial de ejemplo con el que arranca el mockup (se pierden las solicitudes hechas durante la prueba).
+export function restaurarHistorial() {
+  publicar(estadoInicial());
 }

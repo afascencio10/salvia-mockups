@@ -559,11 +559,11 @@ test.describe("Descargas · «Mis descargas»", () => {
     await expect(filas.nth(0)).toContainText("18/12/2026"); // fecha de solicitud (hoy simulado)
   });
 
-  test("«Reiniciar descargas simuladas» borra las solicitudes y deja el contador en 0", async ({ page }) => {
+  test("«Vaciar «Mis descargas»» borra las solicitudes y deja el contador en 0", async ({ page }) => {
     await abrirDescargas(page);
     await fijarEnProgreso(page, 3);
     await expect(page.getByTestId("banner-limite")).toBeVisible();
-    await page.getByTestId("demo-reiniciar").click();
+    await page.getByTestId("demo-vaciar").click();
     await expect(contador(page)).toHaveAttribute("data-en-progreso", "0");
     await expect(page.getByTestId("banner-limite")).toHaveCount(0);
     await page.getByTestId("tab-mis-descargas").click();

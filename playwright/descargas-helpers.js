@@ -24,7 +24,31 @@ export const HOY = HOY_DEMO;
 // `test.use({ modoSimulacion: "auto" })` y adelantan el reloj del navegador con `page.clock`.
 export const CLAVE_MODO_SIMULACION = "salvia-descargas-simulacion";
 
+// Historial: la pantalla arranca con un historial de ejemplo en «Mis descargas» (src/data/descargasHistorialDemo.js)
+// cuando no hay nada guardado. Por defecto estas pruebas parten de una lista vacía, para que cada una controle lo que
+// hay en ella; las que prueban el historial usan `test.use({ historialDemo: true })`.
+// Esta clave debe ser igual a la de src/components/descargas/descargasTrabajos.js (no se importa de allí porque ese
+// módulo usa rutas sin extensión, que Node no resuelve).
+export const CLAVE_TRABAJOS = "salvia-descargas-mockup-v2";
+
 export const test = base.extend({
+  historialDemo: [false, { option: true }],
+  fijarHistorial: [
+    async ({ context, historialDemo }, use) => {
+      await context.addInitScript(
+        ([clave, conHistorial]) => {
+          try {
+            if (!conHistorial && localStorage.getItem(clave) === null) localStorage.setItem(clave, JSON.stringify({ trabajos: [] }));
+          } catch {
+            /* sin almacenamiento */
+          }
+        },
+        [CLAVE_TRABAJOS, historialDemo],
+      );
+      await use();
+    },
+    { auto: true },
+  ],
   modoSimulacion: ["manual", { option: true }],
   fijarModoSimulacion: [
     async ({ context, modoSimulacion }, use) => {
