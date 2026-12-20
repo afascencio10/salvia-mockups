@@ -18,7 +18,30 @@ export const HOY = HOY_DEMO;
 
 // `test` de estas pruebas: además de lo suyo, falla si la pantalla escribe errores o advertencias en la consola
 // del navegador (por ejemplo, advertencias de React) o lanza una excepción no controlada.
+//
+// Avance de las descargas nuevas: por defecto «manual» (la descarga se queda quieta y solo cambia con los botones de
+// demostración) para que estas pruebas no dependan del reloj. Las pruebas del polling usan
+// `test.use({ modoSimulacion: "auto" })` y adelantan el reloj del navegador con `page.clock`.
+export const CLAVE_MODO_SIMULACION = "salvia-descargas-simulacion";
+
 export const test = base.extend({
+  modoSimulacion: ["manual", { option: true }],
+  fijarModoSimulacion: [
+    async ({ context, modoSimulacion }, use) => {
+      await context.addInitScript(
+        ([clave, modo]) => {
+          try {
+            if (localStorage.getItem(clave) === null) localStorage.setItem(clave, modo);
+          } catch {
+            /* sin almacenamiento */
+          }
+        },
+        [CLAVE_MODO_SIMULACION, modoSimulacion],
+      );
+      await use();
+    },
+    { auto: true },
+  ],
   consola: [
     async ({ page }, use) => {
       const problemas = [];

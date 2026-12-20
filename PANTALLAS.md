@@ -32,14 +32,33 @@ El Detalle tiene 3 tabs: **Info Medida · Tareas · Timeline**
 |----------|------|---------|
 | Descargas — Nueva descarga (Supervisor + Administrador) | `/descargas` | `descargas/Descargas.jsx` (dentro de `DescargasLayout.jsx`) |
 | Descargas — Mis descargas (vista preliminar) | `/descargas/mis-descargas` | `descargas/MisDescargas.jsx` |
-| Descargas — Seguimiento de una descarga (pendiente de mockup) | `/descargas/:trabajoId` | `descargas/DescargaProgreso.jsx` |
+| Descargas — Seguimiento de una descarga (con polling) | `/descargas/:trabajoId` | `descargas/DescargaProgreso.jsx` (+ `PasosDescarga.jsx`, `PanelDemoSeguimiento.jsx`) |
 
 Flujo de «Nueva descarga»: **elegir descargable → aplicar filtros → pop-up de confirmación → URL propia de la descarga**. Un usuario puede tener hasta **3 descargas en progreso** (en cola o en ejecución) a la vez.
 
 - Los 11 descargables y sus 69 filtros (12 obligatorios y 57 recomendados) salen de la especificación de descargas y viven en `src/data/descargasData.js` (archivo generado, sin datos personales). Las cifras son de la medición del 16-dic-2026 y los «registros esperados» son una estimación de demostración.
 - Las descargas simuladas se guardan en `localStorage` (`salvia-descargas-mockup-v1`). El panel **Opciones de demostración** permite fijar cuántas hay en progreso (0 a 3), activar el **modo revisión** (muestra ID, regla y columna de cada filtro) y reiniciar los datos.
 - «Hoy» está fijado en 18/12/2026 (independiente del reloj del navegador) para que las cifras y los rangos de fechas sean reproducibles.
-- Pruebas: `playwright/descargas-filtros.spec.js` (cada filtro con todas sus opciones, en los 11 descargables) y `playwright/descargas-flujo.spec.js` (pop-up, redirección, límite de 3, «Mis descargas» y acceso por rol). Se ejecutan con `npm run test:e2e`.
+- Pruebas: `playwright/descargas-filtros.spec.js` (cada filtro con todas sus opciones, en los 11 descargables), `playwright/descargas-flujo.spec.js` (pop-up, redirección, límite de 3, «Mis descargas» y acceso por rol) y `playwright/descargas-seguimiento.spec.js` (página de una descarga: polling, estados y casos especiales). Se ejecutan con `npm run test:e2e`.
+
+### Seguimiento de una descarga (`/descargas/:trabajoId`)
+
+La página **no lee los trabajos directamente**: los consulta con **polling** a una API simulada (`descargasApi.js`, con 350 ms de latencia), igual que lo haría contra `GET /api/v1/descargas/:id`. Cubre tres casos y dos estados más:
+
+| Caso | Qué se ve | Polling |
+|------|-----------|---------|
+| **No existe** (o es de otra persona) | «No encontramos esta descarga», con salidas a «Nueva descarga» y «Mis descargas». Misma respuesta (404) en ambos casos. | Una sola consulta; se detiene. |
+| **En progreso** (en cola / en ejecución) | Encabezado y estado, barra de avance (indeterminada en cola; % y «N de M registros (estimado)» en ejecución), pasos *Solicitada → En cola → Generando archivo → Lista* y el aviso **«Te avisaremos por correo cuando el archivo esté completo»** con el correo al que llegará la notificación (`lopez@salvia.gov`, el usuario simulado del menú lateral). | Cada 3 s, sin encimar consultas. |
+| **Terminada · lista** | «Tu archivo está listo», nombre, registros y tamaño, vigencia de 5 días, «Descargar archivo» (simulado) y el mensaje **«Te enviamos el aviso … a lopez@salvia.gov el DD/MM/AAAA a las HH:MM»**. | Se detiene. |
+| Terminada · fallida | «No se pudo generar el archivo» (sin detalle técnico) y «Ejecutar de nuevo». | Se detiene. |
+| Terminada · expirada | «El archivo ya no está disponible» y «Ejecutar de nuevo». | Se detiene. |
+
+Reglas del polling (`sondeoDescarga.js`): una consulta a la vez; intervalo fijo de 3 s mientras está en cola o en ejecución; se detiene al terminar o ante un 404; con la pestaña en segundo plano no consulta y al volver consulta de inmediato; si falla la conexión conserva lo último que mostró, avisa («No pudimos actualizar el estado») y reintenta a los 3, 6, 12, 24 y 30 s (tope); «Actualizar ahora» / «Reintentar ahora» consultan al instante; al salir de la página se cancela la consulta en curso. «Ejecutar de nuevo» crea una descarga nueva con los mismos filtros y una dirección nueva, y cuenta para el límite de 3.
+
+Para revisar el mockup: el panel **Demostración** (a la derecha de la página) muestra el registro de consultas con la última respuesta, cambia el estado de la descarga, simula una falla de conexión y abre una dirección inexistente. En **Opciones de demostración → Avance de las descargas nuevas**, «Automático» hace pasar la descarga sola de «En cola» a «Listo» (unos 20 s para 300 registros; hasta 50 s para las más grandes) y «Manual» la deja quieta hasta que se cambie su estado. Las pruebas usan el modo manual y el reloj detenido del navegador (`page.clock`).
+
+- Capturas de revisión (1440×900): `docs/capturas/descargas/nueva-descarga/` y `docs/capturas/descargas/seguimiento/`.
+- Supuestos del mockup que la especificación aún no define: el aviso por correo al terminar (la especificación no lo menciona), el intervalo de 3 s y los reintentos con espera creciente (DEF-28 solo dice «cada pocos segundos»).
 
 ---
 

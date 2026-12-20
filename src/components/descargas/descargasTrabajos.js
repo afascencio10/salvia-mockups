@@ -2,9 +2,20 @@
 // En la plataforma real viven en una tabla de la base de datos (persisten aunque la persona cambie de pestaña
 // o cierre sesión). Aquí se guardan en localStorage para poder probar el flujo completo y el límite de
 // descargas en progreso.
+//
+// Cada trabajo creado por la persona avanza solo con el reloj (ver descargasSimulacion.js) salvo que se haya
+// fijado a mano su estado con los botones de demostración; ese avance es el que consulta la página de la descarga.
 import { useSyncExternalStore } from "react";
 import { MAX_EN_PROGRESO, VIGENCIA_DIAS } from "../../data/descargasData";
 import { HOY, sumarDias } from "./descargasLogica";
+import {
+  COLA_MS,
+  CORREO_NOTIFICACION,
+  PROGRESO_FIJO,
+  ejecucionMs,
+  leerModoSimulacion,
+  lineaDeTiempo,
+} from "./descargasSimulacion";
 
 const CLAVE = "salvia-descargas-mockup-v1";
 
@@ -65,6 +76,8 @@ export function useTrabajos() {
 export const contarEnProgreso = (trabajos) => trabajos.filter((t) => EN_PROGRESO.includes(t.estado)).length;
 export const limiteAlcanzado = (trabajos) => contarEnProgreso(trabajos) >= MAX_EN_PROGRESO;
 export const buscarTrabajo = (trabajos, id) => trabajos.find((t) => t.id === id) || null;
+// Lectura directa (fuera de React): la usa el «servidor» simulado al responder una consulta.
+export const leerTrabajo = (id) => buscarTrabajo(estado.trabajos, id);
 
 // ── Utilidades ────────────────────────────────────────────────────────────────
 const pad = (n) => String(n).padStart(2, "0");
@@ -81,6 +94,14 @@ function nuevoId() {
   });
 }
 
+// Nombre del archivo a partir del patrón de la solicitud (p. ej. «registro_formulario2_AAAAMMDD_HHMMSS.csv»).
+function nombreDesdePatron(patron, ahora = new Date()) {
+  const hora = `${pad(ahora.getHours())}${pad(ahora.getMinutes())}${pad(ahora.getSeconds())}`;
+  return patron.replace("AAAAMMDD", HOY.replaceAll("-", "")).replace("HHMMSS", hora);
+}
+
+const lineaNueva = (registros) => ({ colaMs: COLA_MS, ejecucionMs: ejecucionMs(registros) });
+
 // ── Operaciones ───────────────────────────────────────────────────────────────
 // Crea un trabajo «En cola» a partir de la solicitud confirmada y devuelve el trabajo.
 // El límite lo hace cumplir este «servidor» simulado: si otra pestaña ya llenó el cupo, no crea nada y devuelve null.
@@ -91,13 +112,26 @@ export function crearTrabajo(solicitud) {
     estado: "en_cola",
     origen: "persona",
     creadoEn: marcaDeTiempo(),
+    creadoMs: Date.now(),
     venceEn: null,
+    correo: CORREO_NOTIFICACION,
+    sim: leerModoSimulacion() === "auto" ? lineaNueva(solicitud.registros) : null,
     solicitud,
   };
   publicar({ trabajos: [trabajo, ...estado.trabajos] });
   return trabajo;
 }
 
+// Vuelve a pedir una descarga ya existente (fallida o expirada) con la misma solicitud.
+// Cuenta para el límite como cualquier otra: si el cupo está lleno devuelve null.
+export function ejecutarDeNuevo(id) {
+  const original = leerTrabajo(id);
+  if (!original) return null;
+  const s = original.solicitud;
+  return crearTrabajo({ ...s, nombreArchivo: s.patron ? nombreDesdePatron(s.patron) : s.nombreArchivo });
+}
+
+// Fija el estado de un trabajo a mano (botones de demostración). El trabajo deja de avanzar solo.
 export function cambiarEstado(id, nuevoEstado) {
   const ahora = marcaDeTiempo();
   publicar({
@@ -107,12 +141,57 @@ export function cambiarEstado(id, nuevoEstado) {
       return {
         ...t,
         estado: nuevoEstado,
+        sim: null,
+        progreso: nuevoEstado === "en_ejecucion" ? PROGRESO_FIJO : nuevoEstado === "listo" ? 1 : 0,
         iniciadoEn: nuevoEstado === "en_ejecucion" ? ahora : t.iniciadoEn,
         terminadoEn: termina ? ahora : t.terminadoEn,
-        venceEn: nuevoEstado === "listo" ? sumarDias(HOY, VIGENCIA_DIAS) : t.venceEn,
+        venceEn: nuevoEstado === "listo" ? sumarDias(HOY, VIGENCIA_DIAS) : nuevoEstado === "expirado" ? t.venceEn || HOY : t.venceEn,
       };
     }),
   });
+}
+
+// Vuelve a empezar el avance automático de un trabajo: «En cola» ahora y de ahí en adelante con el reloj.
+export function reiniciarSimulacion(id) {
+  publicar({
+    trabajos: estado.trabajos.map((t) =>
+      t.id !== id
+        ? t
+        : {
+            ...t,
+            estado: "en_cola",
+            creadoMs: Date.now(),
+            sim: lineaNueva(t.solicitud.registros),
+            progreso: 0,
+            iniciadoEn: null,
+            terminadoEn: null,
+            venceEn: null,
+          },
+    ),
+  });
+}
+
+// El «trabajador» del servidor: pasa al estado que le toca, según el reloj, a los trabajos que avanzan solos.
+// Si la página estuvo cerrada, al volver se pone al día de una sola vez. Solo publica cuando algo cambió.
+export function sincronizarSimulacion(ahoraMs = Date.now()) {
+  let hayCambio = false;
+  const trabajos = estado.trabajos.map((t) => {
+    if (!t.sim || !EN_PROGRESO.includes(t.estado)) return t;
+    const { estado: nuevo } = lineaDeTiempo(t.sim, t.creadoMs, ahoraMs);
+    if (nuevo === t.estado) return t;
+    hayCambio = true;
+    const inicioMs = t.creadoMs + t.sim.colaMs;
+    const finMs = inicioMs + t.sim.ejecucionMs;
+    return {
+      ...t,
+      estado: nuevo,
+      iniciadoEn: marcaDeTiempo(new Date(inicioMs)),
+      terminadoEn: nuevo === "listo" ? marcaDeTiempo(new Date(finMs)) : t.terminadoEn,
+      venceEn: nuevo === "listo" ? sumarDias(HOY, VIGENCIA_DIAS) : t.venceEn,
+    };
+  });
+  if (hayCambio) publicar({ trabajos });
+  return hayCambio;
 }
 
 const PLANTILLAS_DEMO = [
@@ -128,7 +207,10 @@ function trabajoDemo(i) {
     estado: p.estado,
     origen: "demostracion",
     creadoEn: marcaDeTiempo(),
+    creadoMs: Date.now(),
     venceEn: null,
+    correo: CORREO_NOTIFICACION,
+    sim: null,
     solicitud: {
       dl: p.dl,
       nombre: p.nombre,
@@ -160,7 +242,7 @@ export function fijarEnProgreso(n) {
     trabajos = trabajos.map((t) => {
       if (actuales > objetivo && EN_PROGRESO.includes(t.estado)) {
         actuales -= 1;
-        return { ...t, estado: "listo", terminadoEn: ahora, venceEn: sumarDias(HOY, VIGENCIA_DIAS) };
+        return { ...t, estado: "listo", sim: null, progreso: 1, terminadoEn: ahora, venceEn: sumarDias(HOY, VIGENCIA_DIAS) };
       }
       return t;
     });

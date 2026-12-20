@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { MAX_EN_PROGRESO } from "../../data/descargasData";
 import { HOY, fmtFecha } from "./descargasLogica";
-import { contarEnProgreso, fijarEnProgreso, reiniciarTrabajos, useTrabajos } from "./descargasTrabajos";
+import { guardarModoSimulacion, leerModoSimulacion } from "./descargasSimulacion";
+import { contarEnProgreso, fijarEnProgreso, reiniciarTrabajos, sincronizarSimulacion, useTrabajos } from "./descargasTrabajos";
 
 const CLAVE_REVISION = "salvia-descargas-modo-revision";
 
@@ -46,6 +47,20 @@ export default function DescargasLayout() {
   const limiteAlcanzado = enProgreso >= MAX_EN_PROGRESO;
   const [revision, setRevision] = useState(leerRevision);
   const [demoAbierta, setDemoAbierta] = useState(false);
+  const [modoSimulacion, setModoSimulacion] = useState(leerModoSimulacion);
+
+  // El «servidor» simulado hace avanzar las descargas con el reloj, esté o no abierta su página: así el contador de
+  // arriba y «Mis descargas» cambian solos cuando una descarga termina.
+  useEffect(() => {
+    sincronizarSimulacion();
+    const reloj = setInterval(() => sincronizarSimulacion(), 1000);
+    return () => clearInterval(reloj);
+  }, []);
+
+  const cambiarModoSimulacion = (modo) => {
+    setModoSimulacion(modo);
+    guardarModoSimulacion(modo);
+  };
 
   const cambiarRevision = (valor) => {
     setRevision(valor);
@@ -95,7 +110,7 @@ export default function DescargasLayout() {
         </div>
 
         {demoAbierta && (
-          <div data-testid="panel-demo" className="mt-3 grid gap-4 border-t border-violet-200 pt-3 md:grid-cols-3">
+          <div data-testid="panel-demo" className="mt-3 grid gap-4 border-t border-violet-200 pt-3 md:grid-cols-2 xl:grid-cols-4">
             <div>
               <p className="text-xs font-semibold text-violet-900 mb-1.5">Descargas en progreso (simulado)</p>
               <div role="radiogroup" aria-label="Descargas en progreso" className="inline-flex rounded-lg border border-violet-200 bg-white overflow-hidden">
@@ -117,6 +132,32 @@ export default function DescargasLayout() {
                 ))}
               </div>
               <p className="text-[11px] text-violet-800/70 mt-1.5">Para ver el límite sin tener que pedir varias descargas.</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-violet-900 mb-1.5">Avance de las descargas nuevas</p>
+              <div role="radiogroup" aria-label="Avance de las descargas nuevas" className="space-y-1.5">
+                {[
+                  { valor: "auto", titulo: "Automático", detalle: "Pasa sola de «En cola» a «Listo» (unos 20 s)." },
+                  { valor: "manual", titulo: "Manual", detalle: "Se queda quieta; el estado se cambia con los botones de su página." },
+                ].map((o) => (
+                  <label key={o.valor} className="flex cursor-pointer items-start gap-2 text-sm text-gray-700">
+                    <input
+                      type="radio"
+                      name="demo-avance"
+                      value={o.valor}
+                      checked={modoSimulacion === o.valor}
+                      onChange={() => cambiarModoSimulacion(o.valor)}
+                      data-testid={`demo-sim-${o.valor}`}
+                      className="mt-0.5 h-4 w-4 accent-violet-600"
+                    />
+                    <span>
+                      <span className="font-medium">{o.titulo}</span>
+                      <span className="block text-[11px] text-violet-800/70">{o.detalle}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-[11px] text-violet-800/70 mt-1.5">Solo afecta a las descargas que pidas desde ahora.</p>
             </div>
             <div>
               <p className="text-xs font-semibold text-violet-900 mb-1.5">Modo revisión</p>
