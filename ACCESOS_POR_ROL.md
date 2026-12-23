@@ -28,6 +28,9 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | **Psicóloga / Trabajadora Social** | Equipo de atención psicosocial; ejecuta remisiones y sesiones. |
 | **Agente de Medidas** | Gestiona remisiones de medidas de emergencia. |
 | **Cruz Roja** | Otorga las medidas de emergencia ya aprobadas. |
+| **Agente Integral** | Módulo de feminicidio: reporta posibles casos y diligencia la apertura oficial del caso (datos mínimos). |
+| **Agente de Familiares** | Módulo de feminicidio: llama a la familia, diligencia el registro lineal (13 secciones) y los seguimientos recurrentes. Un solo agente por caso. |
+| **Supervisión de Familiares** | Módulo de feminicidio: valida las aperturas, asigna y reasigna los casos a los agentes de familiares y reabre casos cerrados. |
 
 ---
 
@@ -50,6 +53,9 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | Descargas | `/descargas` | ✅ Sí | Especificación de descargas (solo Supervisor y Administrador) |
 | Mis descargas | `/descargas/mis-descargas` | ❌ No (pestaña de Descargas) | Especificación de descargas |
 | Seguimiento de una descarga | `/descargas/:trabajoId` | ❌ No (deep-link al confirmar) | Especificación de descargas |
+| Reportes de feminicidio | `/feminicidio/reportes` | ✅ Sí (solo lectura) | 🔍 Inferido |
+| Casos de feminicidio | `/feminicidio/casos` | ✅ Sí (solo lectura) | 🔍 Inferido |
+| Detalle del caso de feminicidio | `/feminicidio/casos/:casoId` | ❌ No (deep-link) | 🔍 Inferido |
 
 ### Administrador
 
@@ -58,6 +64,8 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | Descargas | `/descargas` | ✅ Sí | Especificación de descargas (solo Supervisor y Administrador) |
 | Mis descargas | `/descargas/mis-descargas` | ❌ No (pestaña de Descargas) | Especificación de descargas |
 | Seguimiento de una descarga | `/descargas/:trabajoId` | ❌ No (deep-link al confirmar) | Especificación de descargas |
+| Casos de feminicidio | `/feminicidio/casos` | ✅ Sí (solo lectura) | 🔍 Inferido |
+| Detalle del caso de feminicidio | `/feminicidio/casos/:casoId` | ❌ No (deep-link) | 🔍 Inferido |
 
 ### Agente de Seguimiento
 
@@ -84,6 +92,7 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | Medidas Territorial | `/medidas-enlace-territorial` | ✅ Sí | 📄 Doc previa (`PANTALLAS.md`) |
 | Detalle Medida de Emergencia | `/medidas-emergencia/:medidaId` | ❌ No (deep-link) | ✅ Código — selector de rol |
 | Directorio de Entidades | `/directorio-entidades` | ✅ Sí | Pedido explícito de esta conversación |
+| Reportar feminicidio | `/feminicidio/reportar` | ✅ Sí | 🔍 Inferido — reporta lo que encuentra en territorio |
 
 ### Entidad
 
@@ -127,11 +136,39 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | Remisiones Medidas | `/remisiones-medidas` | ✅ Sí | 📄 Doc previa — "Remisiones Medidas (Supervisor + Cruz Roja)" |
 | Detalle Medida de Emergencia | `/medidas-emergencia/:medidaId` | ❌ No (deep-link) | ✅ Código — selector de rol |
 
+### Agente Integral (módulo de feminicidio)
+
+| Pantalla | Ruta | En Sidebar | Fuente |
+|---|---|---|---|
+| Reportar feminicidio | `/feminicidio/reportar` | ✅ Sí | Notas del producto (N-02) — el reporte avisa de un posible caso |
+| Reportes de feminicidio | `/feminicidio/reportes` | ✅ Sí | 🔍 Inferido — bandeja de reportes por registrar; desde aquí abre el caso o lo descarta |
+| Apertura del caso | `/feminicidio/apertura/:reporteId` (también `/feminicidio/apertura` y `/feminicidio/apertura/corregir/:casoId`) | ❌ No (deep-link: «Abrir caso» o «Corregir») | Notas del producto (N-02) — "el formulario de registro lo llena el Agente Integral" |
+| Casos de feminicidio | `/feminicidio/casos` | ✅ Sí (solo «Corregir» las aperturas devueltas) | 🔍 Inferido |
+| Detalle del caso de feminicidio | `/feminicidio/casos/:casoId` | ❌ No (deep-link) | 🔍 Inferido — solo lectura |
+
+### Supervisión de Familiares (módulo de feminicidio)
+
+| Pantalla | Ruta | En Sidebar | Fuente |
+|---|---|---|---|
+| Casos de feminicidio | `/feminicidio/casos` | ✅ Sí | Pedido explícito — "después del registro hay una pantalla en la cual el supervisor asigna los casos"; Notas del producto (N-01, N-07: valida antes de asignar) |
+| Reportes de feminicidio | `/feminicidio/reportes` | ✅ Sí (solo lectura) | 🔍 Inferido |
+| Reportar feminicidio | `/feminicidio/reportar` | ✅ Sí | 🔍 Inferido |
+| Detalle del caso de feminicidio | `/feminicidio/casos/:casoId` | ❌ No (deep-link) | Pedido explícito — trazabilidad de lo que pasa con el caso; solo lectura |
+| Formulario de seguimiento (consulta) | `/feminicidio/casos/:casoId/seguimiento/:segId` | ❌ No (deep-link) | 🔍 Inferido — solo lectura |
+
+### Agente de Familiares (módulo de feminicidio)
+
+| Pantalla | Ruta | En Sidebar | Fuente |
+|---|---|---|---|
+| Mis casos de feminicidio | `/feminicidio/mis-casos` | ✅ Sí | Notas del producto (N-03) — lista de casos para los agentes de feminicidio |
+| Detalle del caso de feminicidio | `/feminicidio/casos/:casoId` | ❌ No (deep-link) | Notas del producto (N-03, N-04) — secciones con modo edición; edita solo el agente asignado y dentro de una llamada (N-05, N-06) |
+| Formulario de seguimiento | `/feminicidio/casos/:casoId/seguimiento` (y `/:segId` para consultar uno cerrado) | ❌ No (deep-link) | Notas del producto (N-05) — formulario repetitivo |
+
 ---
 
 ## Anexo — Todas las pantallas (vista cruzada)
 
-17 pantallas están en el Sidebar; 8 son solo accesibles por navegación interna (pantallas de "Detalle", modales de pantalla completa y las pestañas de Descargas).
+21 pantallas están en el Sidebar; 11 son solo accesibles por navegación interna (pantallas de "Detalle", modales de pantalla completa, las pestañas de Descargas y los formularios del módulo de feminicidio).
 
 | Pantalla | Ruta | En Sidebar |
 |---|---|---|
@@ -160,5 +197,12 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | Descargas | `/descargas` | ✅ |
 | Mis descargas | `/descargas/mis-descargas` | ❌ |
 | Seguimiento de una descarga | `/descargas/:trabajoId` | ❌ |
+| Reportar feminicidio | `/feminicidio/reportar` | ✅ |
+| Reportes de feminicidio | `/feminicidio/reportes` | ✅ |
+| Apertura del caso (feminicidio) | `/feminicidio/apertura/:reporteId` | ❌ |
+| Casos de feminicidio | `/feminicidio/casos` | ✅ |
+| Mis casos de feminicidio | `/feminicidio/mis-casos` | ✅ |
+| Detalle del caso de feminicidio | `/feminicidio/casos/:casoId` | ❌ |
+| Formulario de seguimiento (feminicidio) | `/feminicidio/casos/:casoId/seguimiento` | ❌ |
 
 **Fuente de la lista:** `src/App.jsx` — `NAV_ITEMS` (sidebar) y `<Routes>` (todas las rutas registradas).

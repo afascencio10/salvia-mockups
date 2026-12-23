@@ -36,6 +36,14 @@ import { detallesPorCaso, generarDetalleGenerico } from "./data/detalleCaso";
 import { remisiones } from "./data/remisionesPsicosocialData";
 import { entidadesPorCaso, generarEntidadesGenerico } from "./data/entidadesData";
 import { lideresas } from "./data/lideresasData";
+import { FeminicidioProvider } from "./context/FeminicidioContext";
+import ReportarFeminicidio from "./components/feminicidio/ReportarFeminicidio";
+import ReportesFeminicidio from "./components/feminicidio/ReportesFeminicidio";
+import AperturaCaso from "./components/feminicidio/AperturaCaso";
+import CasosFeminicidio from "./components/feminicidio/CasosFeminicidio";
+import MisCasosFeminicidio from "./components/feminicidio/MisCasosFeminicidio";
+import DetalleCasoFeminicidio from "./components/feminicidio/DetalleCasoFeminicidio";
+import FormSeguimientoFeminicidio from "./components/feminicidio/FormSeguimientoFeminicidio";
 
 const ROL_TODOS = "Todos";
 
@@ -55,6 +63,10 @@ const ROLES_SIDEBAR = [
   "Agente de Medidas",
   "Supervisión del Convenio",
   "Cruz Roja",
+  // Módulo de familiares de víctimas de feminicidio
+  "Agente Integral",
+  "Agente de Familiares",
+  "Supervisión de Familiares",
 ];
 
 const NAV_ITEMS = [
@@ -80,6 +92,11 @@ const NAV_ITEMS = [
   { to: "/mis-tareas-entidad",         label: "Mis Tareas Entidad",            icon: "📥", roles: ["Entidad"] },
   { to: "/directorio-entidades",       label: "Directorio de Entidades",       icon: "📍", roles: ["Enlace Territorial", "Agente de Seguimiento"] },
   { to: "/descargas",                  label: "Descargas",                     icon: "⬇️", roles: ["Supervisor", "Administrador"] },
+  // Módulo de familiares de víctimas de feminicidio
+  { to: "/feminicidio/reportar",       label: "Reportar feminicidio",          icon: "📣", roles: ["Agente Integral", "Supervisión de Familiares", "Enlace Territorial"] },
+  { to: "/feminicidio/reportes",       label: "Reportes de feminicidio",       icon: "📨", roles: ["Agente Integral", "Supervisión de Familiares", "Supervisor"] },
+  { to: "/feminicidio/casos",          label: "Casos de feminicidio",          icon: "🕊️", roles: ["Supervisión de Familiares", "Agente Integral", "Supervisor", "Administrador"] },
+  { to: "/feminicidio/mis-casos",      label: "Mis casos de feminicidio",      icon: "🤝", roles: ["Agente de Familiares"] },
 ];
 
 // ── Layout (sidebar + main) ──────────────────────────────────────────────────
@@ -174,7 +191,7 @@ function Layout() {
       </aside>
 
       <main className={`transition-all duration-200 p-8 ${sidebarAbierto ? "ml-60" : "ml-14"}`}>
-        <Outlet context={{ casosReportados, setCasosReportados }} />
+        <Outlet context={{ casosReportados, setCasosReportados, rolFiltro, setRolFiltro }} />
       </main>
     </div>
   );
@@ -435,6 +452,7 @@ function DetalleMedidaEmergenciaPage() {
 
 export default function App() {
   return (
+    <FeminicidioProvider>
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/mis-seguimientos" replace />} />
@@ -470,8 +488,21 @@ export default function App() {
           <Route path="mis-descargas" element={<MisDescargas />} />
           <Route path=":trabajoId" element={<DescargaProgreso />} />
         </Route>
+        {/* Módulo de familiares de víctimas de feminicidio */}
+        <Route path="/feminicidio" element={<Navigate to="/feminicidio/casos" replace />} />
+        <Route path="/feminicidio/reportar" element={<ReportarFeminicidio />} />
+        <Route path="/feminicidio/reportes" element={<ReportesFeminicidio />} />
+        <Route path="/feminicidio/apertura" element={<AperturaCaso />} />
+        <Route path="/feminicidio/apertura/corregir/:casoId" element={<AperturaCaso />} />
+        <Route path="/feminicidio/apertura/:reporteId" element={<AperturaCaso />} />
+        <Route path="/feminicidio/casos" element={<CasosFeminicidio />} />
+        <Route path="/feminicidio/casos/:casoId" element={<DetalleCasoFeminicidio />} />
+        <Route path="/feminicidio/casos/:casoId/seguimiento" element={<FormSeguimientoFeminicidio />} />
+        <Route path="/feminicidio/casos/:casoId/seguimiento/:segId" element={<FormSeguimientoFeminicidio />} />
+        <Route path="/feminicidio/mis-casos" element={<MisCasosFeminicidio />} />
         <Route path="*" element={<Navigate to="/mis-seguimientos" replace />} />
       </Route>
     </Routes>
+    </FeminicidioProvider>
   );
 }

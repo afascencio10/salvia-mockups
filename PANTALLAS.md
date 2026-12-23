@@ -70,9 +70,32 @@ Lista de las solicitudes de la persona, la más reciente primero, con las column
 
 ---
 
+## Feminicidio (Familiares de víctimas de feminicidio)
+
+| Pantalla | Ruta | Archivo |
+|----------|------|---------|
+| Reportar un posible caso (Agente Integral) | `/feminicidio/reportar` | `feminicidio/ReportarFeminicidio.jsx` |
+| Reportes de feminicidio (bandeja: por registrar · registrados · descartados) | `/feminicidio/reportes` | `feminicidio/ReportesFeminicidio.jsx` |
+| Apertura del caso (registro de datos mínimos; también corrige una apertura devuelta) | `/feminicidio/apertura/:reporteId` · `/feminicidio/apertura` · `/feminicidio/apertura/corregir/:casoId` | `feminicidio/AperturaCaso.jsx` |
+| Casos de feminicidio (Supervisión: validar, devolver, asignar, reasignar, reabrir) | `/feminicidio/casos` | `feminicidio/CasosFeminicidio.jsx` (+ `ModalesSupervision.jsx`) |
+| Mis casos de feminicidio (Agente de familiares) | `/feminicidio/mis-casos` | `feminicidio/MisCasosFeminicidio.jsx` |
+| Detalle del caso con trazabilidad | `/feminicidio/casos/:casoId` | `feminicidio/DetalleCasoFeminicidio.jsx` (+ `detalle/*`) |
+| Formulario de seguimiento (repetitivo) | `/feminicidio/casos/:casoId/seguimiento` · `…/seguimiento/:segId` | `feminicidio/FormSeguimientoFeminicidio.jsx` |
+
+El Detalle del caso tiene 5 tabs: **Resumen · Registro del caso (13 secciones, modo edición dentro de una llamada) · Seguimientos · Gestiones · Trazabilidad**.
+
+Flujo: **reporte → apertura (Agente Integral) → validación → asignación (Supervisión) → llamadas con la familia (registro lineal + seguimiento repetitivo)**. Solo hay **un** agente de familiares por caso.
+
+- Todo el detalle (pantallas, roles, estados, reglas, deducciones y preguntas abiertas) está en [`PROTOTIPO_FEMINICIDIO.md`](PROTOTIPO_FEMINICIDIO.md).
+- Los esquemas de los formularios (`registroSchema.js`, `seguimientoSchema.js`) se generaron de las hojas de preguntas y los datos de ejemplo (11 casos y 15 reportes, todos ficticios) viven en `src/data/feminicidio/`. El estado se guarda en `localStorage` (`salvia-feminicidio-mockup-v1`); la barra «Prototipo» de cada pantalla cambia de rol o persona y trae **Restaurar datos de ejemplo**.
+- Pruebas: `playwright/feminicidio-flujo.spec.js` (recorrido completo y caminos alternos). Se ejecutan con `npm run test:e2e`.
+
+---
+
 ## Pantallas modificadas
 
 | Pantalla | Cambio |
 |----------|--------|
 | `DetalleCaso.jsx` | Se agregó la tab **Tareas** con tareas de Medidas (justificar rechazo, aprobar) y Psicosocial (justificar rechazo) |
 | `TabDerivaciones.jsx` | Se agregó el botón **Extender** en medidas activas desde la tab Derivaciones |
+| `App.jsx` | Módulo de feminicidio: `FeminicidioProvider` envuelve las rutas, 11 rutas `/feminicidio/…`, 3 roles nuevos en el filtro del menú lateral (Agente Integral, Agente de Familiares, Supervisión de Familiares) y 4 ítems de menú. El `Outlet` también comparte el filtro de rol (`rolFiltro`/`setRolFiltro`) para que la barra «Prototipo» lo mantenga sincronizado. No cambia ninguna pantalla anterior. |
