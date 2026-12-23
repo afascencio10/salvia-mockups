@@ -3,7 +3,7 @@
 // seguimiento; solo el consentimiento (0.2) condiciona las demás secciones. Se muestra desde que el caso tiene agente.
 
 import {
-  SECCIONES, diasEntre, estadoSeccion, fmtFecha, hoyISO, progresoRegistro, proximoSeguimiento, seccionBloqueada,
+  ESTADOS_ACTIVOS, SECCIONES, diasEntre, estadoSeccion, fmtFecha, hoyISO, progresoRegistro, proximoSeguimiento, seccionBloqueada,
 } from "../../../data/feminicidio/logica.js";
 
 const textoDias = (d) => (d < 0 ? `vencido hace ${-d} día(s)` : d === 0 ? "hoy" : `en ${d} día(s)`);
@@ -18,24 +18,27 @@ export default function AvanceParalelo({ caso, onIrARegistro, onIrASeguimientos 
   const prox = proximoSeguimiento(caso);
   const d = prox ? diasEntre(hoy, prox) : null;
   const hayContacto = caso.llamadas.some((l) => l.resultado === "efectiva");
+  const cerrado = !ESTADOS_ACTIVOS.includes(caso.estado); // cerrado sin consentimiento o ciclo concluido: no se trabaja hasta que se reabra
 
   let notaRegistro;
-  if (p.completas === p.total) notaRegistro = "Completo. Las secciones se pueden seguir corrigiendo.";
+  if (p.completas === p.total) notaRegistro = cerrado ? "Completo al momento del cierre." : "Completo. Las secciones se pueden seguir corrigiendo.";
+  else if (cerrado && aut !== "No") notaRegistro = `Quedó incompleto al cerrar el caso: faltaban ${p.total - p.completas} sección(es). Se retoma si la supervisión lo reabre.`;
   else if (aut === "No") notaRegistro = "La familia no autorizó: no se habilitan más secciones.";
   else if (aut !== "Sí") notaRegistro = "Las demás secciones se habilitan cuando la familia autorice (0.2).";
   else notaRegistro = `${p.preguardadas ? `${p.preguardadas} preguardada(s) · ` : ""}Siguiente sugerida: ${siguiente.codigo} ${siguiente.titulo}`;
 
   let notaSeguimiento;
-  if (prox) notaSeguimiento = `Próximo: ${fmtFecha(prox)} · ${textoDias(d)}`;
+  if (cerrado) notaSeguimiento = `Caso cerrado: no se registran seguimientos hasta que la supervisión lo reabra.${hechos ? ` Hubo ${hechos} realizado(s).` : ""}`;
+  else if (prox) notaSeguimiento = `Próximo: ${fmtFecha(prox)} · ${textoDias(d)}`;
   else if (!hayContacto) notaSeguimiento = "Se puede registrar desde la primera llamada, sin esperar al registro.";
   else if (hechos === 0) notaSeguimiento = "Aún no hay seguimientos: se puede registrar en esta o en la próxima llamada.";
   else notaSeguimiento = "Sin fecha del próximo seguimiento.";
-  const tonoProx = d === null ? "text-gray-500" : d < 0 ? "text-rose-600" : d <= 3 ? "text-amber-600" : "text-gray-500";
+  const tonoProx = cerrado || d === null ? "text-gray-500" : d < 0 ? "text-rose-600" : d <= 3 ? "text-amber-600" : "text-gray-500";
 
   const caja = "text-left border border-gray-200 rounded-lg px-4 py-3 hover:border-violet-300 hover:bg-violet-50/30 transition-colors";
   return (
     <div className="mt-4 pt-4 border-t border-gray-100" aria-label="Avance del registro y del seguimiento">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Dos avances en paralelo · se trabajan en cualquier llamada</p>
+      <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">{cerrado ? "Dos avances · como quedaron al cerrar el caso" : "Dos avances en paralelo · se trabajan en cualquier llamada"}</p>
       <div className="grid md:grid-cols-2 gap-3">
         <button type="button" onClick={onIrARegistro} className={caja}>
           <span className="flex items-baseline justify-between">

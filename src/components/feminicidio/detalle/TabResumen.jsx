@@ -27,7 +27,7 @@ function QueSigue({ caso, onIrASeccion }) {
       <ul className="list-disc pl-5 space-y-0.5">
         <li>
           Registro del caso: {p.completas} de {p.total} secciones.
-          {siguiente ? <> Siguiente sugerida: <button onClick={() => onIrASeccion(siguiente.id)} className="underline font-medium">{siguiente.codigo} {siguiente.titulo}</button>.</> : " Está completo; se puede seguir corrigiendo."}
+          {siguiente ? <> Siguiente sugerida: <button onClick={() => onIrASeccion(siguiente.id)} className="underline font-medium">{siguiente.codigo} {siguiente.titulo}</button>.</> : p.completas === p.total ? " Está completo; se puede seguir corrigiendo." : " Las demás secciones siguen bloqueadas hasta que la familia autorice el registro en 0.2."}
         </li>
         <li>
           Seguimiento: {hechos} realizado(s). {prox ? `Próximo: ${fmtFecha(prox)} (${d < 0 ? `vencido hace ${-d} día(s)` : d === 0 ? "hoy" : `en ${d} día(s)`}).` : "Defina la fecha del próximo al cerrar el siguiente seguimiento."}
