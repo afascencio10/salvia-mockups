@@ -29,7 +29,7 @@ Qué pantallas usa cada rol y si están enlazadas en el Sidebar o solo son acces
 | **Agente de Medidas** | Gestiona remisiones de medidas de emergencia. |
 | **Cruz Roja** | Otorga las medidas de emergencia ya aprobadas. |
 | **Agente Integral** | Módulo de feminicidio: reporta posibles casos y diligencia la apertura oficial del caso (datos mínimos). |
-| **Agente de Familiares** | Módulo de feminicidio: llama a la familia, diligencia el registro lineal (13 secciones) y los seguimientos recurrentes. Un solo agente por caso. |
+| **Agente de Familiares** | Módulo de feminicidio: llama a la familia y diligencia, en paralelo, el registro del caso (13 secciones) y los seguimientos recurrentes. Un solo agente por caso. |
 | **Supervisión de Familiares** | Módulo de feminicidio: valida las aperturas, asigna y reasigna los casos a los agentes de familiares y reabre casos cerrados. |
 
 ---

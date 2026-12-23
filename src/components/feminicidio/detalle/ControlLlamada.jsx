@@ -123,7 +123,7 @@ export function ModalFinalizarLlamada({ caso, onCerrar }) {
 }
 
 /** Franja del detalle del caso: estado del modo edición y acciones de la llamada. */
-export function PanelLlamada({ caso, onIniciar, onFinalizar, puedeSeguir = true, motivoNoSigue = "" }) {
+export function PanelLlamada({ caso, onIniciar, onFinalizar, onIrARegistro, puedeSeguir = true, motivoNoSigue = "" }) {
   const llamada = caso.llamadas.find((l) => l.id === caso.llamadaActiva);
   const fallos = intentosFallidosSeguidos(caso);
 
@@ -134,8 +134,9 @@ export function PanelLlamada({ caso, onIniciar, onFinalizar, puedeSeguir = true,
           <span className="relative flex h-2.5 w-2.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" /></span>
           <span className="text-sm font-semibold">Llamada {llamada.n} en curso · <Cronometro inicio={llamada.inicio} /></span>
         </div>
-        <span className="text-sm text-emerald-900">Modo edición activado{llamada.interlocutor ? ` · habla con ${llamada.interlocutor}` : ""}</span>
+        <span className="text-sm text-emerald-900">Modo edición activado{llamada.interlocutor ? ` · habla con ${llamada.interlocutor}` : ""} · puede completar el registro y registrar el seguimiento en esta misma llamada</span>
         <div className="ml-auto flex items-center gap-2">
+          {onIrARegistro && <button type="button" onClick={onIrARegistro} className={btnSecundario}>Ir al registro</button>}
           <Link to={`/feminicidio/casos/${caso.id}/seguimiento`} aria-disabled={!puedeSeguir} tabIndex={puedeSeguir ? undefined : -1}
             title={puedeSeguir ? "" : motivoNoSigue} onClick={(e) => { if (!puedeSeguir) e.preventDefault(); }}
             className={`${btnSecundario} ${puedeSeguir ? "" : "opacity-40 cursor-not-allowed"}`}>

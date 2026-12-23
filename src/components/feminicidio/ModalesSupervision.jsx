@@ -222,7 +222,7 @@ export function ModalReabrirCaso({ caso, onCerrar }) {
   return (
     <Modal titulo={`Reabrir ${caso.id}`} subtitulo={sinConsentimiento ? "La familia no había autorizado el registro." : "El ciclo de atención estaba concluido."} onCerrar={onCerrar}
       pie={<><button onClick={onCerrar} className={btnSecundario}>Cancelar</button><button onClick={() => { acciones.reabrir(caso.id, motivo.trim()); onCerrar(); }} disabled={!motivo.trim()} className={btnPrimario}>Reabrir caso</button></>}>
-      <Aviso tono="gray" className="mb-4">La documentación no define si un caso cerrado se puede reabrir ni quién lo hace (Q-07). Para el prototipo lo decide la supervisión y el caso vuelve a quedar activo con el mismo agente.</Aviso>
+      <Aviso tono="gray" className="mb-4">La documentación no define si un caso cerrado se puede reabrir ni quién lo hace (Q-07). Para el prototipo lo decide la supervisión y el caso vuelve a «En atención» con el mismo agente, con el registro y el seguimiento donde habían quedado.</Aviso>
       <label className="block text-xs font-medium text-gray-700 mb-1">Motivo <span className="text-rose-500">(obligatorio)</span></label>
       <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} className={inputBase} placeholder={sinConsentimiento ? "Por ejemplo: la familia pidió retomar el acompañamiento" : "Por ejemplo: la familia volvió a solicitar apoyo"} />
     </Modal>

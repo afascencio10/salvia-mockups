@@ -261,7 +261,7 @@ test.describe("Módulo de feminicidio · recorrido completo", () => {
       await guardarSeccion(page);
     }
     await expect(page.getByRole("tab", { name: /Registro del caso.*13\/13/ })).toBeVisible();
-    await expect(page.getByText("En seguimiento").first()).toBeVisible();
+    await expect(page.getByText("En atención").first()).toBeVisible(); // el registro completo no cambia el estado: el seguimiento ya corría en paralelo (N-08)
     await captura(page, "10-registro-completo");
 
     /* 6 · Seguimiento recurrente dentro de la misma llamada */
@@ -294,7 +294,7 @@ test.describe("Módulo de feminicidio · recorrido completo", () => {
       /Caso validado por la supervisión/,
       /Caso asignado a Daniela Herrera/,
       /Primer contacto/,
-      /Registro inicial completo: pasa a seguimiento/,
+      /Registro del caso completo: 13 de 13/,
       /Seguimiento 1 registrado/,
       /Llamada 1 finalizada/,
     ]) {
@@ -364,6 +364,64 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     // La supervisión puede reabrirlo (Q-07: por definir)
     await actuarComo(page, "Supervisión");
     await expect(page.getByRole("button", { name: "Reabrir caso" })).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  test("el seguimiento y el registro avanzan en paralelo desde la primera llamada (N-08)", async ({ page }) => {
+    const errores = vigilarErrores(page);
+    const casoId = FEM(7); // asignado a Daniela, sin contacto efectivo todavía
+
+    await page.goto(`${BASE}/mis-casos`);
+    await actuarComo(page, "Agente de familiares", "Daniela Herrera");
+    await page.goto(`${BASE}/casos/${casoId}`);
+    const avance = page.getByLabel("Avance del registro y del seguimiento");
+    await expect(avance).toContainText("0/13 secciones");
+    await expect(avance).toContainText("0 realizado(s)");
+
+    // Con la primera llamada efectiva el caso pasa a «En atención» y el seguimiento ya se puede registrar,
+    // aunque no haya consentimiento ni una sola sección del registro.
+    await iniciarLlamada(page);
+    await expect(page.getByRole("status")).toContainText("registrar el seguimiento en esta misma llamada");
+    await page.getByRole("link", { name: "Registrar seguimiento" }).first().click();
+    await expect(page.getByText("Módulo 1 de 7")).toBeVisible();
+    await expect(page.getByText("No puede editar este seguimiento ahora")).toHaveCount(0);
+    for (let modulo = 1; modulo <= 7; modulo++) {
+      await expandirTodo(page);
+      await completarObligatorios(page, modulo === 7 ? { s7_concluye: "No" } : {});
+      if (modulo < 7) await page.getByRole("button", { name: "Siguiente →" }).click();
+    }
+    await page.getByRole("button", { name: "Guardar y cerrar seguimiento" }).click();
+    await page.getByRole("dialog", { name: "Cerrar el seguimiento" }).getByRole("button", { name: "Cerrar seguimiento" }).click();
+    await expect(page.getByRole("tab", { name: /^Seguimientos\s*1$/ })).toBeVisible();
+    await expect(avance).toContainText("1 realizado(s)");
+    await expect(avance).toContainText("0/13 secciones");
+    await captura(page, "30-seguimiento-sin-registro");
+
+    // Precedencia: hasta que 0.2 diga «Sí» solo se habilitan 0.1 y 0.2; el resto de secciones espera el consentimiento.
+    await page.getByRole("tab", { name: /^Registro del caso/ }).click();
+    await page.getByRole("navigation", { name: "Secciones del registro" }).getByRole("button", { name: /1\.2\s/ }).click();
+    await expect(page.getByText("Sección bloqueada")).toBeVisible();
+    await abrirEdicion(page, "0.1");
+    await completarObligatorios(page);
+    await guardarSeccion(page);
+    await abrirEdicion(page, "0.2");
+    await completarObligatorios(page, { m0_2_leyo_consentimiento: "Sí", m0_2_autoriza: "Sí", m0_2_vocero: "Sí", m0_2_vocero_unico: "Sí" });
+    await guardarSeccion(page);
+    // Con el consentimiento las demás secciones se habilitan y se pueden llenar en cualquier orden (aquí 2.1 antes que 1.1)
+    await abrirEdicion(page, "2.1");
+    await completarObligatorios(page);
+    await guardarSeccion(page);
+    await expect(avance).toContainText("3/13 secciones");
+    await expect(avance).toContainText("1 realizado(s)");
+    await captura(page, "31-registro-y-seguimiento-en-paralelo");
+
+    // Cada avance queda en la trazabilidad, en la misma llamada
+    await page.getByRole("button", { name: "Finalizar llamada", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Finalizar llamada" }).click();
+    await page.getByRole("tab", { name: /^Trazabilidad/ }).click();
+    for (const texto of [/Seguimiento 1 registrado/, /Sección guardada: 0\.2/, /Sección guardada: 2\.1/, /Llamada \d+ finalizada/]) {
+      await expect(page.getByText(texto).first()).toBeVisible();
+    }
     expect(errores).toEqual([]);
   });
 

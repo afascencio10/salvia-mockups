@@ -215,7 +215,7 @@ export default function TabRegistro({ caso, secId, onSeleccionar, puedeEditar, m
 
         {!editando && (
           <footer className="px-6 py-3 border-t border-gray-100 bg-gray-50/60 rounded-b-xl flex items-center justify-between">
-            <p className="text-xs text-gray-500">{progreso.completas === progreso.total ? "Las 13 secciones están completas: el caso pasó a seguimiento." : `Faltan ${progreso.total - progreso.completas} sección(es) para completar el registro inicial.`}</p>
+            <p className="text-xs text-gray-500">{progreso.completas === progreso.total ? "Las 13 secciones están completas. Se pueden seguir corrigiendo; el seguimiento continúa en paralelo." : `Faltan ${progreso.total - progreso.completas} sección(es). Se completan en cualquier llamada, también mientras se hace seguimiento.`}</p>
             {siguiente && siguiente.id !== sec.id && <button onClick={() => seleccionar(siguiente.id)} className="text-xs font-medium text-violet-700 hover:underline">Ir a la siguiente sugerida: {siguiente.codigo} →</button>}
           </footer>
         )}

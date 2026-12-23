@@ -447,13 +447,13 @@ export const ESTADOS_CASO = {
   devuelto: { etiqueta: "Devuelto al Agente Integral", tono: "rose", orden: 2 },
   validado: { etiqueta: "Validado · por asignar", tono: "sky", orden: 3 },
   asignado: { etiqueta: "Asignado · sin contacto", tono: "violet", orden: 4 },
-  en_registro: { etiqueta: "En registro inicial", tono: "indigo", orden: 5 },
-  en_seguimiento: { etiqueta: "En seguimiento", tono: "emerald", orden: 6 },
-  cerrado_sin_consentimiento: { etiqueta: "Cerrado · sin consentimiento", tono: "gray", orden: 7 },
-  ciclo_concluido: { etiqueta: "Ciclo concluido", tono: "gray", orden: 8 },
+  // N-08: desde el primer contacto el registro del caso y el seguimiento avanzan EN PARALELO; ya no hay un paso secuencial entre ellos.
+  en_atencion: { etiqueta: "En atención", tono: "emerald", orden: 5 },
+  cerrado_sin_consentimiento: { etiqueta: "Cerrado · sin consentimiento", tono: "gray", orden: 6 },
+  ciclo_concluido: { etiqueta: "Ciclo concluido", tono: "gray", orden: 7 },
 };
 
-export const ESTADOS_ACTIVOS = ["asignado", "en_registro", "en_seguimiento"];
+export const ESTADOS_ACTIVOS = ["asignado", "en_atencion"];
 
 export function ultimoSeguimientoCerrado(caso) {
   const cerrados = (caso.seguimientos || []).filter((s) => s.estado === "cerrado");
@@ -488,19 +488,19 @@ export function alertasDelCaso(caso, hoy = hoyISO()) {
     const fallos = intentosFallidosSeguidos(caso);
     out.push({ id: "sin_contacto", tono: fallos ? "rose" : "amber", texto: fallos ? `Sin contacto · ${fallos} intento(s) fallido(s)` : "Pendiente del primer contacto" });
   }
-  if (caso.estado === "en_registro") {
-    const p = progresoRegistro(caso);
-    out.push({ id: "registro", tono: "amber", texto: `Registro inicial ${p.completas}/${p.total}` });
-    const dias = diasEntre(ultimoContacto(caso) || caso.creadoEn, hoy);
-    if (dias >= 7) out.push({ id: "inactivo", tono: "amber", texto: `Sin contacto hace ${dias} días` });
-  }
-  if (caso.estado === "en_seguimiento") {
+  if (caso.estado === "en_atencion") {
+    // Dos avances en paralelo (N-08): el seguimiento marca la urgencia; el registro aparece mientras falten secciones.
     const prox = proximoSeguimiento(caso);
     if (prox) {
       const d = diasEntre(hoy, prox);
       if (d < 0) out.push({ id: "vencido", tono: "rose", texto: `Seguimiento vencido hace ${-d} día(s)` });
       else if (d <= 3) out.push({ id: "proximo", tono: "amber", texto: d === 0 ? "Seguimiento hoy" : `Seguimiento en ${d} día(s)` });
+    } else {
+      const dias = diasEntre(ultimoContacto(caso) || caso.creadoEn, hoy);
+      if (dias >= 7) out.push({ id: "inactivo", tono: "amber", texto: `Sin contacto hace ${dias} días` });
     }
+    const p = progresoRegistro(caso);
+    if (p.completas < p.total) out.push({ id: "registro", tono: "indigo", texto: `Registro del caso ${p.completas}/${p.total}` });
     const abiertas = (caso.gestiones?.barreras || []).filter((b) => b.estado !== "Superada").length;
     if (abiertas) out.push({ id: "barreras", tono: "amber", texto: `${abiertas} barrera(s) abierta(s)` });
     const pend = (caso.gestiones?.me || []).filter((m) => m.entregada !== "Sí").length;

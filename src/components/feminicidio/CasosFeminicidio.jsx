@@ -53,7 +53,7 @@ export default function CasosFeminicidio() {
 
   const resumen = useMemo(() => ({
     riesgo: casos.filter((c) => c.prioridad === "alta" && !["cerrado_sin_consentimiento", "ciclo_concluido"].includes(c.estado)).length,
-    vencidos: casos.filter((c) => c.estado === "en_seguimiento" && proximoSeguimiento(c) && diasEntre(hoy, proximoSeguimiento(c)) < 0).length,
+    vencidos: casos.filter((c) => c.estado === "en_atencion" && proximoSeguimiento(c) && diasEntre(hoy, proximoSeguimiento(c)) < 0).length,
     sinContacto: casos.filter((c) => c.estado === "asignado").length,
   }), [casos, hoy]);
 
@@ -186,7 +186,7 @@ export default function CasosFeminicidio() {
               <div className="space-y-1">
                 {c.asignacion ? <Barra completas={p.completas} total={p.total} /> : <span className="text-xs text-gray-300">—</span>}
                 {uc && <p className="text-[11px] text-gray-400">Último contacto {hace(uc)}</p>}
-                {prox && c.estado === "en_seguimiento" && <p className="text-[11px] text-gray-500">Próximo seguimiento: {fmtFecha(prox)}</p>}
+                {c.estado === "en_atencion" && <p className="text-[11px] text-gray-500">{c.seguimientos.filter((s) => s.estado === "cerrado").length} seguimiento(s){prox ? ` · próximo ${fmtFecha(prox)}` : ""}</p>}
               </div>
               <div className="flex flex-col items-end gap-1.5">
                 {c.estado === "pendiente_validacion" && <button disabled={!esSupervision} onClick={() => setValidando(c)} className={btnPrimario}>Validar</button>}

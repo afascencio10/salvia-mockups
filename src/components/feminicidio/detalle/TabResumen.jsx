@@ -15,20 +15,25 @@ function QueSigue({ caso, onIrASeccion }) {
   const siguiente = SECCIONES.find((s) => estadoSeccion(caso, s.id) !== "completa" && !seccionBloqueada(caso, s));
   const prox = proximoSeguimiento(caso);
   const d = prox ? diasEntre(hoyISO(), prox) : null;
+  const hechos = caso.seguimientos.filter((s) => s.estado === "cerrado").length;
   const e = caso.estado;
 
   if (e === "pendiente_validacion") return <Aviso tono="amber" titulo="Esperando la validación de la supervisión">La supervisión revisa los datos mínimos de la apertura. Si están completos, valida el caso y lo asigna a un agente de familiares.</Aviso>;
   if (e === "devuelto") return <Aviso tono="rose" titulo="Devuelto al Agente Integral">{caso.validacion.comentario}<p className="text-xs mt-1 text-rose-700">Lo devolvió {caso.validacion.por?.nombre} el {fmtFecha(caso.validacion.fecha)}. Cuando se corrija, vuelve a validación.</p></Aviso>;
   if (e === "validado") return <Aviso tono="sky" titulo="Validado: falta asignarlo">La supervisión validó los datos mínimos. El siguiente paso es asignarlo a un único agente de familiares.</Aviso>;
-  if (e === "asignado") return <Aviso tono="violet" titulo="Pendiente del primer contacto">{caso.asignacion.agenteNombre} debe llamar a la familia. En esa llamada se genera confianza, se pide la autorización (sección 0.2) y se empieza el registro.</Aviso>;
-  if (e === "en_registro") return (
-    <Aviso tono="violet" titulo={`Registro inicial: ${p.completas} de ${p.total} secciones`}>
-      Se completa llamada tras llamada.{siguiente && <> Siguiente sugerida: <button onClick={() => onIrASeccion(siguiente.id)} className="underline font-medium">{siguiente.codigo} {siguiente.titulo}</button>.</>}
-    </Aviso>
-  );
-  if (e === "en_seguimiento") return (
-    <Aviso tono={d !== null && d < 0 ? "rose" : "emerald"} titulo="En seguimiento">
-      El registro inicial está completo. {prox ? `Próximo seguimiento: ${fmtFecha(prox)} (${d < 0 ? `vencido hace ${-d} día(s)` : d === 0 ? "hoy" : `en ${d} día(s)`}).` : "Defina la fecha del próximo seguimiento."}
+  if (e === "asignado") return <Aviso tono="violet" titulo="Pendiente del primer contacto">{caso.asignacion.agenteNombre} debe llamar a la familia. En esa llamada se genera confianza y se pide la autorización (sección 0.2). Desde la primera llamada efectiva el registro y el seguimiento avanzan a la vez: no hay que completar uno para empezar el otro.</Aviso>;
+  if (e === "en_atencion") return (
+    <Aviso tono={d !== null && d < 0 ? "rose" : "emerald"} titulo="En atención: el registro y el seguimiento avanzan a la vez">
+      <ul className="list-disc pl-5 space-y-0.5">
+        <li>
+          Registro del caso: {p.completas} de {p.total} secciones.
+          {siguiente ? <> Siguiente sugerida: <button onClick={() => onIrASeccion(siguiente.id)} className="underline font-medium">{siguiente.codigo} {siguiente.titulo}</button>.</> : " Está completo; se puede seguir corrigiendo."}
+        </li>
+        <li>
+          Seguimiento: {hechos} realizado(s). {prox ? `Próximo: ${fmtFecha(prox)} (${d < 0 ? `vencido hace ${-d} día(s)` : d === 0 ? "hoy" : `en ${d} día(s)`}).` : "Defina la fecha del próximo al cerrar el siguiente seguimiento."}
+        </li>
+      </ul>
+      <p className="text-xs mt-1.5 opacity-80">Cualquier sección habilitada se diligencia en cualquier llamada, también mientras se hace seguimiento. Solo el consentimiento (0.2) condiciona las demás secciones.</p>
     </Aviso>
   );
   if (e === "cerrado_sin_consentimiento") return <Aviso tono="gray" titulo="Cerrado: la familia no autorizó el registro">{caso.cierre?.motivo} · {fmtFecha(caso.cierre?.fecha)}</Aviso>;

@@ -6,12 +6,13 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useFem } from "../../context/feminicidioCtx.js";
 import {
   ESTADOS_ACTIVOS, SECCIONES, alertasDelCaso, documentoVictima, estadoSeccion, fmtFecha, hace, lugarDelHecho,
-  nombreVictima, progresoRegistro, seccionBloqueada, fechaDelHecho,
+  nombreVictima, progresoRegistro, registroCompleto, seccionBloqueada, fechaDelHecho,
 } from "../../data/feminicidio/logica.js";
 import { Alertas, Avatar, Aviso, BadgeEstadoFem, BadgePrioridad, BarraPrototipo, Pastilla } from "./ui.jsx";
 import { btnPrimario, btnSecundario } from "./estilos.js";
 import { ModalAsignarCaso, ModalReabrirCaso, ModalReasignarCaso, ModalValidarCaso } from "./ModalesSupervision.jsx";
 import { ModalFinalizarLlamada, ModalIniciarLlamada, PanelLlamada } from "./detalle/ControlLlamada.jsx";
+import AvanceParalelo from "./detalle/AvanceParalelo.jsx";
 import TabResumen from "./detalle/TabResumen.jsx";
 import TabRegistro from "./detalle/TabRegistro.jsx";
 import TabSeguimientos from "./detalle/TabSeguimientos.jsx";
@@ -46,14 +47,14 @@ export default function DetalleCasoFeminicidio() {
   const esAgente = rol === "agente_familiares" && caso.asignacion?.agenteId === persona.id;
   const puedeLlamar = esAgente && activo;
   const puedeEditar = puedeLlamar && !!caso.llamadaActiva;
-  const autorizado = caso.registro.valores.m0_2_autoriza === "Sí";
-  const puedeSeguir = puedeEditar && autorizado;
+  // N-08: el seguimiento no espera al registro ni al consentimiento; solo hace falta una llamada en curso del agente asignado.
+  const puedeSeguir = puedeEditar;
 
   let motivoNoEdita = "";
   if (!esAgente) motivoNoEdita = rol === "agente_familiares" && caso.asignacion ? `Este caso lo tiene ${caso.asignacion.agenteNombre}. Usted lo ve en modo lectura.` : "Solo el agente de familiares asignado edita el registro. Usted lo ve en modo lectura.";
   else if (!activo) motivoNoEdita = `El caso está ${NOMBRE_ESTADO_CERRADO[caso.estado] || "fuera de atención"}: no admite edición.`;
   else if (!caso.llamadaActiva) motivoNoEdita = "El modo edición está apagado: inicie una llamada con la familia para diligenciar el registro.";
-  const motivoNoSigue = puedeSeguir ? "" : (motivoNoEdita || (!autorizado ? "El seguimiento se habilita cuando la familia autoriza el registro (sección 0.2)." : ""));
+  const motivoNoSigue = puedeSeguir ? "" : motivoNoEdita;
 
   const siguienteSeccion = () => (SECCIONES.find((s) => estadoSeccion(caso, s.id) !== "completa" && !seccionBloqueada(caso, s)) || SECCIONES[0]).id;
 
@@ -111,9 +112,10 @@ export default function DetalleCasoFeminicidio() {
             </div>
           </div>
         </div>
+        {caso.asignacion && <AvanceParalelo caso={caso} onIrARegistro={() => irASeccion(siguienteSeccion())} onIrASeguimientos={() => irA("seguimientos")} />}
       </div>
 
-      {puedeLlamar && <div className="mb-4"><PanelLlamada caso={caso} onIniciar={() => setModal("iniciar")} onFinalizar={() => setModal("finalizar")} puedeSeguir={puedeSeguir} motivoNoSigue={motivoNoSigue} /></div>}
+      {puedeLlamar && <div className="mb-4"><PanelLlamada caso={caso} onIniciar={() => setModal("iniciar")} onFinalizar={() => setModal("finalizar")} onIrARegistro={() => irASeccion(siguienteSeccion())} puedeSeguir={puedeSeguir} motivoNoSigue={motivoNoSigue} /></div>}
       {!puedeLlamar && caso.estado === "devuelto" && <Aviso tono="rose" className="mb-4" titulo="Devuelto por la supervisión">{caso.validacion.comentario}</Aviso>}
 
       <div role="tablist" aria-label="Secciones del caso" className="flex border-b border-gray-200 mb-5 overflow-x-auto">
@@ -137,7 +139,7 @@ export default function DetalleCasoFeminicidio() {
       {modal === "asignar" && <ModalAsignarCaso casos={[caso]} onCerrar={() => setModal(null)} />}
       {modal === "reasignar" && <ModalReasignarCaso caso={caso} onCerrar={() => setModal(null)} />}
       {modal === "reabrir" && <ModalReabrirCaso caso={caso} onCerrar={() => setModal(null)} />}
-      {modal === "iniciar" && <ModalIniciarLlamada caso={caso} onCerrar={() => setModal(null)} onIniciada={() => irASeccion(siguienteSeccion())} />}
+      {modal === "iniciar" && <ModalIniciarLlamada caso={caso} onCerrar={() => setModal(null)} onIniciada={() => (registroCompleto(caso) ? irA("seguimientos") : irASeccion(siguienteSeccion()))} />}
       {modal === "finalizar" && <ModalFinalizarLlamada caso={caso} onCerrar={() => setModal(null)} />}
     </div>
   );

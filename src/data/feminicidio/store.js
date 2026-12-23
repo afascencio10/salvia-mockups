@@ -5,10 +5,20 @@
 import {
   SECCIONES, seccionPorId, camposDeSeccion, depurarValores, diffCampos, diffBloque, progresoRegistro,
   registroCompleto, consolidarGestiones, fmtFecha, esVacio, formatearValor, camposModulo, MODULOS_SEG,
+  ESTADOS_ACTIVOS, seccionBloqueada,
 } from "./logica.js";
 import { CAMPOS_APERTURA } from "./entradaSchema.js";
 
-export const VERSION_STORE = 1;
+// v2 (N-08): «En registro inicial» y «En seguimiento» se unen en «En atención». `migrarEstado` convierte lo guardado en v1.
+export const VERSION_STORE = 2;
+
+export function migrarEstado(e) {
+  if (e && e.version === 1 && Array.isArray(e.casos)) {
+    for (const c of e.casos) if (c.estado === "en_registro" || c.estado === "en_seguimiento") c.estado = "en_atencion";
+    e.version = 2;
+  }
+  return e;
+}
 
 const pad = (n, l = 4) => String(n).padStart(l, "0");
 const clonar = (x) => JSON.parse(JSON.stringify(x));
@@ -97,7 +107,7 @@ function casoNuevo({ id, reporte, valores, persona, ts }) {
 const buscar = (estado, casoId) => estado.casos.find((c) => c.id === casoId);
 
 function leerAsignable(caso) {
-  return ["validado", "asignado", "en_registro", "en_seguimiento"].includes(caso.estado);
+  return ["validado", ...ESTADOS_ACTIVOS].includes(caso.estado);
 }
 
 /* ───────────────────────── Acciones ───────────────────────── */
@@ -199,7 +209,7 @@ export function aplicar(estadoPrevio, accion) {
     }
     case "reasignarCaso": {
       const caso = buscar(estado, accion.casoId);
-      if (!caso || !["asignado", "en_registro", "en_seguimiento"].includes(caso.estado)) return estadoPrevio;
+      if (!caso || !ESTADOS_ACTIVOS.includes(caso.estado)) return estadoPrevio;
       const antes = caso.asignacion;
       const ultima = caso.asignaciones[caso.asignaciones.length - 1];
       if (ultima) ultima.hasta = ts;
@@ -217,12 +227,14 @@ export function aplicar(estadoPrevio, accion) {
       const caso = buscar(estado, accion.casoId);
       if (!caso || !["cerrado_sin_consentimiento", "ciclo_concluido"].includes(caso.estado)) return estadoPrevio;
       const desde = caso.estado;
-      caso.estado = registroCompleto(caso) ? "en_seguimiento" : (caso.llamadas.length ? "en_registro" : "asignado");
+      caso.estado = caso.llamadas.some((l) => l.resultado === "efectiva") ? "en_atencion" : "asignado";
       caso.cierre = null;
+      const avance = progresoRegistro(caso);
+      const hechos = caso.seguimientos.filter((s) => s.estado === "cerrado").length;
       agregarEvento(caso, {
         tipo: "reabierto", categoria: "supervision", actor: actorDe(persona),
         titulo: "Caso reabierto por la supervisión",
-        detalle: `Estaba «${desde === "ciclo_concluido" ? "Ciclo concluido" : "Cerrado · sin consentimiento"}». Motivo: ${accion.motivo}`,
+        detalle: `Estaba «${desde === "ciclo_concluido" ? "Ciclo concluido" : "Cerrado · sin consentimiento"}». Motivo: ${accion.motivo}. Vuelve a «En atención» con el registro en ${avance.completas}/${avance.total} y ${hechos} seguimiento(s) hecho(s).`,
       }, ts);
       return estado;
     }
@@ -242,11 +254,11 @@ export function aplicar(estadoPrevio, accion) {
       if (resultado === "efectiva") {
         caso.llamadaActiva = llamada.id;
         const primera = caso.llamadas.filter((l) => l.resultado === "efectiva").length === 1;
-        if (primera && caso.estado === "asignado") caso.estado = "en_registro";
+        if (primera && caso.estado === "asignado") caso.estado = "en_atencion";
         agregarEvento(caso, {
           tipo: primera ? "primer_contacto" : "llamada_iniciada", categoria: "llamada", actor: actorDe(persona), llamadaId: llamada.id,
           titulo: primera ? "Primer contacto: el agente toma el caso" : `Llamada ${n} iniciada`,
-          detalle: `${accion.canal}${accion.interlocutor ? ` con ${accion.interlocutor}` : ""}. Modo edición activado.`,
+          detalle: `${accion.canal}${accion.interlocutor ? ` con ${accion.interlocutor}` : ""}. Modo edición activado: registro y seguimiento disponibles.`,
         }, ts);
       } else {
         const fallos = caso.llamadas.filter((l) => l.resultado !== "efectiva").length;
@@ -281,8 +293,9 @@ export function aplicar(estadoPrevio, accion) {
     /* ---- Registro lineal y acumulativo ---- */
     case "guardarSeccion": {
       const caso = buscar(estado, accion.casoId);
-      if (!caso || !caso.llamadaActiva) return estadoPrevio;
+      if (!caso || !caso.llamadaActiva || !ESTADOS_ACTIVOS.includes(caso.estado)) return estadoPrevio;
       const sec = seccionPorId(accion.secId);
+      if (!sec || seccionBloqueada(caso, sec)) return estadoPrevio; // precedencia: hasta que 0.2 diga «Sí» solo se diligencian 0.1 y 0.2
       const campos = camposDeSeccion(sec);
       const todos = { ...caso.registro.valores, ...accion.valores };
       const limpios = depurarValores(campos, todos);
@@ -305,6 +318,7 @@ export function aplicar(estadoPrevio, accion) {
       const l = caso.llamadas.find((x) => x.id === caso.llamadaActiva);
       if (!l.seccionesEditadas.includes(sec.id)) l.seccionesEditadas.push(sec.id);
       const eraNueva = !caso.registro.secciones[sec.id];
+      const completoAntes = registroCompleto(caso);
       caso.registro.secciones[sec.id] = {
         estado: accion.completa ? "completa" : "preguardada", editadoEn: ts, editadoPor: persona.nombre, llamadaId: l.id,
       };
@@ -324,12 +338,12 @@ export function aplicar(estadoPrevio, accion) {
           titulo: "La familia no autorizó el registro: el caso se cierra",
           detalle: "El formulario se cierra según la hoja de especificación. La supervisión puede reabrir el caso si la familia cambia de opinión (por definir).",
         }, ts);
-      } else if (caso.estado === "en_registro" && registroCompleto(caso)) {
-        caso.estado = "en_seguimiento";
+      } else if (!completoAntes && registroCompleto(caso)) {
+        // El registro se completa sin cambiar el estado: el seguimiento ya venía corriendo en paralelo (N-08).
         agregarEvento(caso, {
           tipo: "registro_completo", categoria: "registro", actor: { nombre: "SALVIA", rol: "sistema" }, llamadaId: l.id,
-          titulo: "Registro inicial completo: pasa a seguimiento",
-          detalle: "Las 13 secciones del registro están completas. El seguimiento especializado queda como el trabajo principal del caso.",
+          titulo: "Registro del caso completo: 13 de 13 secciones",
+          detalle: "El seguimiento continúa su curso. Desde ahora las secciones solo se editan para corregir o actualizar datos.",
         }, ts);
       }
       return estado;
@@ -338,7 +352,7 @@ export function aplicar(estadoPrevio, accion) {
     /* ---- Seguimiento repetitivo ---- */
     case "guardarSeguimiento": {
       const caso = buscar(estado, accion.casoId);
-      if (!caso || !caso.llamadaActiva) return estadoPrevio;
+      if (!caso || !caso.llamadaActiva || !ESTADOS_ACTIVOS.includes(caso.estado)) return estadoPrevio;
       const l = caso.llamadas.find((x) => x.id === caso.llamadaActiva);
       let seg = accion.seguimientoId ? caso.seguimientos.find((s) => s.id === accion.seguimientoId) : null;
       const eraNuevo = !seg;
@@ -424,7 +438,7 @@ export function reportesConMismoDocumento(estado, documento, exceptoReporteId) {
 export function cargaDeAgentes(estado, agentes) {
   return agentes.map((a) => ({
     ...a,
-    activos: estado.casos.filter((c) => c.asignacion?.agenteId === a.id && ["asignado", "en_registro", "en_seguimiento"].includes(c.estado)).length,
+    activos: estado.casos.filter((c) => c.asignacion?.agenteId === a.id && ESTADOS_ACTIVOS.includes(c.estado)).length,
     nuevos: estado.casos.filter((c) => c.asignacion?.agenteId === a.id && c.estado === "asignado").length,
   }));
 }

@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ctx } from "./feminicidioCtx.js";
-import { aplicar, VERSION_STORE, estaYaRegistrada, casosConMismoDocumento, reportesConMismoDocumento, cargaDeAgentes } from "../data/feminicidio/store.js";
+import { aplicar, VERSION_STORE, migrarEstado, estaYaRegistrada, casosConMismoDocumento, reportesConMismoDocumento, cargaDeAgentes } from "../data/feminicidio/store.js";
 import { crearDatosEjemplo } from "../data/feminicidio/seed.js";
 import { PERSONAS_FEM, personaPorId, agentesFamiliares } from "../data/feminicidio/personas.js";
 
@@ -18,7 +18,7 @@ function cargar() {
   try {
     const raw = localStorage.getItem(CLAVE);
     if (raw) {
-      const e = JSON.parse(raw);
+      const e = migrarEstado(JSON.parse(raw));
       if (e && e.version === VERSION_STORE && Array.isArray(e.casos)) return e;
     }
   } catch { /* se ignora: se vuelve a sembrar */ }

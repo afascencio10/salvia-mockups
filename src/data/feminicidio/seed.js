@@ -3,7 +3,7 @@
 // Se arman aplicando las mismas acciones que usan las pantallas (`aplicar`), con fechas relativas a hoy,
 // así la línea de tiempo de cada caso es coherente con lo que haría un usuario real.
 
-import { aplicar } from "./store.js";
+import { aplicar, VERSION_STORE } from "./store.js";
 import { PERSONAS_FEM } from "./personas.js";
 import { SECCIONES, seccionPorId, opcionesDe, campoVisible, camposDeSeccion, sumarDias } from "./logica.js";
 
@@ -288,7 +288,7 @@ const ME_ALIMENTOS = (estado, entregada, fecha, resp) => ({ _id: "me-2", medida:
 /* ───────────────────────── Armado del estado ───────────────────────── */
 
 export function crearDatosEjemplo() {
-  let e = { version: 1, reportes: [], casos: [], seq: { reporte: 0, caso: 0 }, persona: { rol: "supervision", id: "sv-1" } };
+  let e = { version: VERSION_STORE, reportes: [], casos: [], seq: { reporte: 0, caso: 0 }, persona: { rol: "supervision", id: "sv-1" } };
 
   /* A · rico: en seguimiento, 4 seguimientos, barreras, ME y acción simbólica */
   e = abrir(e, "A");
@@ -457,7 +457,7 @@ export function crearDatosEjemplo() {
   e = guardar(e, J, AF3, "m0_2", T(31, "10:50"), { over: { m0_2_leyo_consentimiento: "Sí", m0_2_autoriza: "No", m0_2_limitaciones: "La familia prefiere no registrar información por ahora y pide que no se les vuelva a llamar." } });
   e = colgar(e, J, AF3, 31, "10:55", "La familia no autorizó el registro.");
 
-  /* C · en registro inicial: 5 de 13 secciones, dos intentos previos fallidos */
+  /* C · en atención: registro 5 de 13 y un seguimiento ya hecho (van en paralelo), dos intentos previos fallidos */
   e = abrir(e, "C");
   const C = ultimoCaso(e).id;
   e = validar(e, C, 20, "09:30");
@@ -473,6 +473,16 @@ export function crearDatosEjemplo() {
   e = llamar(e, C, AF3, 10, "15:00", { interlocutor: "Karen Tatiana Cuéllar" });
   e = guardar(e, C, AF3, "m2_1", T(10, "15:10"), { over: { m2_1_descripcion: "Fue asesinada en su vivienda en Neiva. La familia señala a su pareja como responsable. Hay temor porque conoce el domicilio.", m2_1_hijos_presenciaron: "No", m2_1_otros_presenciaron: "No", m2_1_departamento: "Huila", m2_1_municipio: "Neiva", m2_1_denuncia_previa: "No" } });
   e = guardar(e, C, AF3, "m2_2", T(10, "15:25"), { over: { m2_2_relacion_presunto_feminicida_victima: "Pareja", m2_2_identificado: "Sí" }, completa: false });
+  // N-08: en la misma llamada ya se registra el primer seguimiento; el registro sigue en paralelo (5 de 13 secciones).
+  e = seguir(e, C, AF3, 10, "15:35", {
+    valores: {
+      s1_general_1: "La hija está asustada porque el presunto agresor conoce el domicilio y duerme poco.",
+      s1_general_2: "No tiene claro si la Fiscalía ya abrió la investigación.",
+      ...SIN_RUTA, s3_hay_barreras: "No", s4_hay_me: "No",
+      s6_actuaciones: ["Contacto con la familia"], s6_observaciones: "Primer seguimiento hecho en la misma llamada en que se avanzó el registro (secciones 2.1 y 2.2).",
+      s6_proximo: D(-5), s6_profesional: "Julián Cárdenas · Profesional jurídico", s7_concluye: "No",
+    },
+  });
   e = colgar(e, C, AF3, 10, "15:40", "Quedó pendiente completar los datos del presunto feminicida.");
 
   /* I · devuelto al Agente Integral */

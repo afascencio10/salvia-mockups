@@ -13,12 +13,12 @@ export default function TabSeguimientos({ caso, puedeSeguir, motivoNoSigue, llam
   const lista = caso.seguimientos.slice().reverse();
   const borrador = caso.seguimientos.find((s) => s.estado === "borrador");
   const cerrados = caso.seguimientos.filter((s) => s.estado === "cerrado").length;
-  const seguimientoPosible = ["en_registro", "en_seguimiento"].includes(caso.estado);
+  const seguimientoPosible = caso.estado === "en_atencion";
 
   return (
     <div className="space-y-5">
       <div className="grid md:grid-cols-[1fr_20rem] gap-5">
-        <Tarjeta titulo="Seguimiento recurrente" descripcion="Se diligencia en cada llamada de seguimiento. Los módulos 2 a 5 arrancan con lo ya registrado, para actualizarlo y no repetirlo.">
+        <Tarjeta titulo="Seguimiento recurrente" descripcion="Se diligencia en cada llamada, desde la primera, sin esperar a que el registro del caso esté completo. Los módulos 2 a 5 arrancan con lo ya registrado, para actualizarlo y no repetirlo.">
           <div className="flex flex-wrap items-center gap-3">
             <Link to={`/feminicidio/casos/${caso.id}/seguimiento`} aria-disabled={!puedeSeguir}
               className={`${btnPrimario} ${puedeSeguir ? "" : "opacity-40 pointer-events-none"}`}>
@@ -26,7 +26,7 @@ export default function TabSeguimientos({ caso, puedeSeguir, motivoNoSigue, llam
             </Link>
             <p className="text-xs text-gray-500 flex-1 min-w-[12rem]">{puedeSeguir ? "Hay una llamada en curso: puede registrar el seguimiento ahora." : motivoNoSigue}</p>
           </div>
-          {!seguimientoPosible && caso.estado === "asignado" && <Aviso tono="gray" className="mt-4">El seguimiento se habilita después del primer contacto y del consentimiento. Mientras tanto, se avanza con el registro del caso.</Aviso>}
+          {!seguimientoPosible && caso.estado === "asignado" && <Aviso tono="gray" className="mt-4">El seguimiento se habilita con la primera llamada efectiva. No hace falta completar el registro ni tener el consentimiento: el registro del caso y el seguimiento avanzan en paralelo.</Aviso>}
         </Tarjeta>
         <Tarjeta titulo="Próximo seguimiento" cuerpoClase="p-5">
           {prox

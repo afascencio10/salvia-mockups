@@ -84,7 +84,7 @@ Lista de las solicitudes de la persona, la más reciente primero, con las column
 
 El Detalle del caso tiene 5 tabs: **Resumen · Registro del caso (13 secciones, modo edición dentro de una llamada) · Seguimientos · Gestiones · Trazabilidad**.
 
-Flujo: **reporte → apertura (Agente Integral) → validación → asignación (Supervisión) → llamadas con la familia (registro lineal + seguimiento repetitivo)**. Solo hay **un** agente de familiares por caso.
+Flujo: **reporte → apertura (Agente Integral) → validación → asignación (Supervisión) → llamadas con la familia (registro del caso + seguimiento repetitivo, en paralelo desde la primera llamada)**. Solo hay **un** agente de familiares por caso.
 
 - Todo el detalle (pantallas, roles, estados, reglas, deducciones y preguntas abiertas) está en [`PROTOTIPO_FEMINICIDIO.md`](PROTOTIPO_FEMINICIDIO.md).
 - Los esquemas de los formularios (`registroSchema.js`, `seguimientoSchema.js`) se generaron de las hojas de preguntas y los datos de ejemplo (11 casos y 15 reportes, todos ficticios) viven en `src/data/feminicidio/`. El estado se guarda en `localStorage` (`salvia-feminicidio-mockup-v1`); la barra «Prototipo» de cada pantalla cambia de rol o persona y trae **Restaurar datos de ejemplo**.

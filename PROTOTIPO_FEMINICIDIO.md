@@ -23,10 +23,11 @@ npm run dev        # http://localhost:5173/feminicidio  (redirige a la tabla de 
   (`REP-AAAA-NNNN`, `FEM-AAAA-NNNN`).
 - **Persistencia.** Todo lo que se haga se guarda en `localStorage` (clave `salvia-feminicidio-mockup-v1`) y sobrevive a
   recargar la página. El botón **«Restaurar datos de ejemplo»** de la barra borra los cambios y vuelve al estado inicial.
+  Lo guardado con la versión anterior del modelo (estados «En registro inicial» y «En seguimiento») se convierte solo a «En atención».
   El estado es por navegador: no se sincroniza entre pestañas abiertas a la vez.
 - **Recorrido sugerido (≈5 min).** *Agente Integral* → «Reportar feminicidio» → «Reportes de feminicidio» → «Abrir caso» ·
   *Supervisión* → «Casos de feminicidio» → «Validar» → «Asignar» · *Agente de familiares* → «Mis casos» → «Iniciar llamada»
-  → registro lineal (sección 0.2 primero) → «Registrar seguimiento» → «Finalizar llamada» → pestaña «Trazabilidad».
+  → en la misma llamada, secciones del registro (0.2 primero) y «Registrar seguimiento», en el orden que se quiera → «Finalizar llamada» → pestaña «Trazabilidad».
 
 ## El flujo en una mirada
 
@@ -38,8 +39,8 @@ flowchart LR
   V -->|devolver con comentario| A
   V -->|validar| S[Asignación<br/>un solo agente de familiares]
   S --> L[Llamada con la familia<br/>modo edición activado]
-  L --> G[Registro lineal<br/>13 secciones, llamada tras llamada]
-  L --> Q[Seguimiento repetitivo<br/>en cada llamada]
+  L --> G[Registro del caso<br/>13 secciones, en cualquier llamada]
+  L --> Q[Seguimiento repetitivo<br/>desde la primera llamada, en paralelo]
   G -->|0.2 = No| C[Cerrado sin consentimiento]
   Q -->|concluye el ciclo| F[Ciclo concluido]
 ```
@@ -52,8 +53,7 @@ flowchart LR
 | `devuelto` | La supervisión lo devolvió con un comentario | «Devolver» en la validación | Agente Integral (corrige y reenvía) |
 | `validado` | Datos mínimos aprobados; falta asignarlo | «Validar» | Supervisión (asigna) |
 | `asignado` | Tiene un único agente de familiares y espera el primer contacto | «Asignar» / «Reasignar» | Agente de familiares |
-| `en_registro` | Hubo contacto efectivo; el registro lineal no está completo | Primera llamada efectiva | Agente de familiares |
-| `en_seguimiento` | Las 13 secciones del registro están completas | Se completa la última sección | Agente de familiares |
+| `en_atencion` | Hubo contacto efectivo. El **registro del caso** (13 secciones) y el **seguimiento** avanzan **en paralelo**: ninguno espera al otro y completar el registro no cambia el estado (N-08) | Primera llamada efectiva | Agente de familiares |
 | `cerrado_sin_consentimiento` | La familia no autorizó el registro (sección 0.2 = «No») | Guardar 0.2 con «No» | Supervisión puede reabrir |
 | `ciclo_concluido` | El seguimiento declaró el fin del ciclo de atención | Cerrar un seguimiento con «concluye» = «Sí» | Supervisión puede reabrir |
 
@@ -102,8 +102,10 @@ atención · Cerrados · Todos*, con búsqueda («Buscar caso, nombre o document
 
 ### Detalle del caso (el centro del módulo)
 
-Encabezado con la persona, el estado, las alertas (seguimiento vencido o próximo, barreras abiertas, huérfanas/os, riesgo,
-intentos fallidos) y el agente asignado. Debajo, la **franja de llamada** (N-05) y cinco pestañas:
+Encabezado con la persona, el estado, las alertas (seguimiento vencido o próximo, registro pendiente, barreras abiertas,
+huérfanas/os, riesgo, intentos fallidos) y el agente asignado, más la franja **«Dos avances en paralelo»**: el registro
+(n de 13 secciones, con la siguiente sugerida) y el seguimiento (realizados y fecha del próximo). Debajo, la **franja de
+llamada** (N-05), con «Ir al registro» y «Registrar seguimiento» para trabajar las dos cosas en la misma llamada, y cinco pestañas:
 
 | Pestaña | Contenido |
 |---|---|
@@ -130,7 +132,7 @@ intento(s) fallido(s)»; desde el **tercero seguido**, la franja de llamada sugi
 
 ### Registro lineal y acumulativo: 13 secciones
 
-Se diligencia llamada tras llamada, en el orden que permitan las precedencias (análisis A-01).
+Se diligencia en cualquier llamada, también mientras ya se hace seguimiento (N-08), en el orden que permitan las precedencias (análisis A-01): la única que bloquea es 0.2; hasta que diga «Sí» solo se habilitan 0.1 y 0.2.
 
 | Módulo | Secciones |
 |---|---|
@@ -143,8 +145,12 @@ Se diligencia llamada tras llamada, en el orden que permitan las precedencias (a
 
 - **0.2 es la única compuerta.** Mientras no esté en «Sí», las demás secciones aparecen bloqueadas. Con «No» el formulario se
   cierra y el caso pasa a `cerrado_sin_consentimiento`, previa confirmación.
-- Cada sección se puede **preguardar** (con faltantes) o **guardar** (completa). Al completarse las 13, el caso pasa a
-  `en_seguimiento` y queda registrado en la trazabilidad.
+- Cada sección se puede **preguardar** (con faltantes) o **guardar** (completa). Al completarse las 13, el estado **no
+  cambia** (el seguimiento ya venía corriendo en paralelo, N-08) y queda el evento «Registro del caso completo» en la
+  trazabilidad. Las secciones completas se pueden seguir corrigiendo.
+- **El seguimiento no depende de estas secciones**, salvo una pregunta: el grupo de «huérfanas y huérfanos» del módulo 1
+  del seguimiento aparece cuando la sección 3 del registro tiene al menos una/o; el formulario avisa mientras 3 no se haya
+  diligenciado.
 - Las respuestas abren o cierran preguntas condicionales y las listas dependientes (departamento → municipio, sector →
   barreras). El máximo de personas voceras es 1 si en 0.2 se prefiere una sola vocería, y 2 en otro caso.
 - Los campos obligatorios, las condiciones, los recordatorios para el agente y las opciones salen de la hoja de preguntas.
@@ -179,12 +185,12 @@ actualiza las gestiones y deja todo en la trazabilidad. Un seguimiento cerrado s
 | **Un solo** agente de familiares por caso | Decidido · N-06 |
 | La supervisión **valida antes de asignar** (opción B) | Decidido · N-07 |
 | Los «datos mínimos iniciales» de la apertura y los seis criterios de validación | Deducción (la documentación no lista campos) |
-| El seguimiento se habilita cuando la sección 0.2 está en «Sí», aunque el registro no esté completo | Deducción (coherente con N-05) |
+| El **registro del caso y el seguimiento avanzan en paralelo**: desde la primera llamada efectiva se puede registrar el seguimiento, sin consentimiento previo y sin registro completo, y las secciones del registro se diligencian en cualquier llamada, también mientras se hace seguimiento. Solo el consentimiento (0.2) condiciona las demás secciones | Decidido · N-08 (precedencias de A-01) |
 | Próximo seguimiento sugerido a **+15 días** (editable) | Deducción (la documentación no define la periodicidad) |
 | Desde el tercer intento seguido sin contacto se sugiere avisar a la supervisión | Deducción (ver Q-05) |
 | Prioridad «alta» cuando se reporta riesgo inmediato; la supervisión puede cambiarla | Deducción |
 | Cobertura territorial y carga de trabajo como ayuda para asignar | Deducción (la cobertura de cada persona es inventada) |
-| Reabrir casos cerrados lo decide la supervisión; el caso vuelve a quedar activo con el mismo agente | Deducción (ver Q-07) |
+| Reabrir casos cerrados lo decide la supervisión; el caso vuelve a «En atención» con el mismo agente, con el registro y el seguimiento donde habían quedado | Deducción (ver Q-07) |
 | Reglas de consistencia: el total de huérfanas/os y de dependientes debe coincidir con los registrados | Hoja de preguntas |
 
 ## Por definir
@@ -199,7 +205,7 @@ del repositorio `ContadoresTech`; Q-03 quedó resuelta con la nota N-07 y por es
 | Q-02 | ¿El primer contacto y los datos iniciales ocurren en la misma llamada? | Pueden ser la misma o varias; el orden lo marcan las precedencias, empezando por 0.2 |
 | Q-04 | ¿Todo reporte se convierte en registro? ¿Quién descarta? | El Agente Integral puede descartar con un motivo de una lista corta |
 | Q-05 | ¿Qué pasa si el primer contacto falla? | Se registra cada intento y, desde el tercero seguido, se sugiere avisar a la supervisión; no hay un número oficial de intentos ni un estado de «contacto perdido» |
-| Q-06 | ¿Qué completa el registro inicial y habilita el seguimiento? | Las 13 secciones completas pasan el caso a `en_seguimiento`; el seguimiento ya se habilita con 0.2 = «Sí» |
+| Q-06 | ¿El seguimiento espera a que el registro esté completo? | No (N-08). Desde la primera llamada efectiva se puede registrar el seguimiento; completar las 13 secciones no cambia el estado y solo deja el evento «Registro del caso completo» |
 | Q-07 | ¿En qué estado queda el caso si la familia no autoriza o el ciclo concluye? ¿Se reabre? | Estados `cerrado_sin_consentimiento` y `ciclo_concluido`; la supervisión puede reabrir con un motivo |
 | Q-08 | ¿Cómo se modelan las gestiones con ciclo propio (barreras, medidas de emergencia, acción simbólica)? | Se actualizan solo desde el seguimiento; no se borran, cambian de estado y cada cambio queda en la trazabilidad |
 
@@ -217,11 +223,11 @@ Además, estos son **valores de demostración** que no vienen de la documentaci�
 
 | Caso | Estado | Qué permite probar |
 |---|---|---|
-| `FEM-AAAA-0001` Martha Lucía Rincón Pardo | `en_seguimiento` (Daniela) | Caso completo: 6 llamadas, 4 seguimientos, barrera abierta, 2 huérfanas/os, 52 eventos de trazabilidad |
+| `FEM-AAAA-0001` Martha Lucía Rincón Pardo | `en_atencion` (Daniela) | Caso completo: 6 llamadas, 4 seguimientos, barrera abierta, 2 huérfanas/os, 52 eventos de trazabilidad |
 | `…-0002` | `ciclo_concluido` | Cierre del ciclo y reapertura |
-| `…-0003` | `en_seguimiento` (Julián) | Seguimiento **vencido** hace 5 días |
+| `…-0003` | `en_atencion` (Julián) | Seguimiento **vencido** hace 5 días |
 | `…-0004` | `cerrado_sin_consentimiento` | Cierre por 0.2 = «No» y reapertura |
-| `…-0005` | `en_registro` (Marcela), 5/13 | Registro a medias, prioridad alta, riesgo inmediato y 2 intentos fallidos; alerta de «sin contacto hace N días» |
+| `…-0005` | `en_atencion` (Marcela), registro 5/13 | Registro a medias **y un seguimiento ya hecho** en la misma llamada (próximo en 5 días): los dos avances en paralelo; prioridad alta, riesgo inmediato y 2 intentos fallidos previos |
 | `…-0006` | `devuelto` | Corregir y reenviar la apertura |
 | `…-0007` | `asignado` (Daniela) | Primer contacto pendiente con un intento fallido |
 | `…-0008`, `…-0009` | `validado` | «Por asignar» (la 0009 con prioridad alta) y asignación masiva |

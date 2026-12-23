@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useFem } from "../../context/feminicidioCtx.js";
 import { EQUIPO_EAIF } from "../../data/feminicidio/catalogos.js";
 import {
-  ESTADOS_ACTIVOS, MODULOS_SEG, camposModulo, depurarValores, esVacio, estadoModuloSeguimiento, fmtFecha, fmtFechaHora,
+  ESTADOS_ACTIVOS, MODULOS_SEG, camposModulo, depurarValores, esVacio, estadoModuloSeguimiento, estadoSeccion, fmtFecha, fmtFechaHora,
   grupoVisible, hoyISO, nombreVictima, respuestasInicialesSeguimiento, sumarDias, ultimoSeguimientoCerrado, validarSeguimiento,
 } from "../../data/feminicidio/logica.js";
 import { RejillaCampos } from "./campos/CampoFormulario.jsx";
@@ -26,9 +26,9 @@ function Formulario({ caso, segId, volver }) {
   const { acciones, persona, rol } = useFem();
   const seg = segId ? caso.seguimientos.find((s) => s.id === segId) : caso.seguimientos.find((s) => s.estado === "borrador");
   const lectura = seg?.estado === "cerrado";
-  const autorizado = caso.registro.valores.m0_2_autoriza === "Sí";
   const esAgente = rol === "agente_familiares" && caso.asignacion?.agenteId === persona.id && ESTADOS_ACTIVOS.includes(caso.estado);
-  const puedeEditar = !lectura && esAgente && !!caso.llamadaActiva && autorizado;
+  // N-08: el seguimiento no depende del registro ni del consentimiento; solo de una llamada en curso del agente asignado.
+  const puedeEditar = !lectura && esAgente && !!caso.llamadaActiva;
 
   const [init] = useState(() => {
     if (seg) return { valores: clonar(seg.valores), bloques: { s3_barreras: clonar(seg.bloques?.s3_barreras || []), s4_me: clonar(seg.bloques?.s4_me || []) } };
@@ -126,7 +126,7 @@ function Formulario({ caso, segId, volver }) {
 
       {!lectura && !puedeEditar && (
         <Aviso tono="amber" className="mb-4" titulo="No puede editar este seguimiento ahora">
-          {!esAgente ? "Solo el agente de familiares asignado registra los seguimientos." : !autorizado ? "La familia aún no autoriza el registro (sección 0.2)." : "Inicie una llamada con la familia desde el caso para diligenciar o retomar el seguimiento."}
+          {!esAgente ? "Solo el agente de familiares asignado registra los seguimientos." : "Inicie una llamada con la familia desde el caso para diligenciar o retomar el seguimiento."}
         </Aviso>
       )}
       {intento && !validacion.valida && (
@@ -171,6 +171,7 @@ function Formulario({ caso, segId, volver }) {
             <p className="text-sm text-gray-500 mt-1">{modulo.descripcion}</p>
           </header>
           <div className="px-6 py-5 space-y-5">
+            {numero === 1 && !lectura && estadoSeccion(caso, "m3") === "sin_iniciar" && <Aviso tono="gray">Las preguntas sobre huérfanas y huérfanos aparecen cuando el registro del caso tenga diligenciada la sección 3 (se puede hacer en esta misma llamada) y haya al menos una/o.</Aviso>}
             {numero === 5 && <Aviso tono="gray">La acción simbólica se diligencia por etapas, a lo largo de varios seguimientos. Solo se exigen los datos de las secciones que ya empezó.</Aviso>}
             {numero === 7 && valores.s7_concluye === "Sí" && !lectura && <Aviso tono="amber" titulo="Al cerrar este seguimiento el ciclo de atención queda concluido">El caso pasa a «Ciclo concluido». Podrá reabrirlo la supervisión (por definir, Q-07).</Aviso>}
             {grupos.length === 0 && <p className="text-sm text-gray-400">No hay preguntas para este módulo en este caso.</p>}
