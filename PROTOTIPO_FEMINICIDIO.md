@@ -5,9 +5,14 @@ con la familia, pasando por la **apertura** del caso, su **validación** y su **
 Todo con datos ficticios y sin servidor: el estado vive en el navegador.
 
 > **De dónde sale.** La documentación de la carpeta «6. Familiares de víctimas de feminicidio» (guion, hoja de preguntas
-> del registro y hoja de preguntas del seguimiento) y las decisiones del equipo de producto (notas N-01 a N-07, en
-> `prototipo/notas-del-producto.md` del repositorio `ContadoresTech`). Donde la documentación no alcanza se hizo la mejor
-> deducción: está marcada como **deducción** y reunida en [Por definir](#por-definir).
+> del registro y hoja de preguntas del seguimiento) y las decisiones del equipo de producto (notas N-01 a N-08, en
+> [`DocsMD/feminicidio/notas-del-producto.md`](DocsMD/feminicidio/notas-del-producto.md)). Donde la documentación no
+> alcanza se hizo la mejor deducción: está marcada como **deducción** y reunida en [Por definir](#por-definir).
+>
+> **Documentos del módulo.** Esta guía (estructura del prototipo), [`PANTALLAS.md`](PANTALLAS.md) (pantallas y rutas),
+> [`ACCESOS_POR_ROL.md`](ACCESOS_POR_ROL.md) (qué ve cada rol), las
+> [notas del producto](DocsMD/feminicidio/notas-del-producto.md) (decisiones, análisis y preguntas abiertas) y las
+> [historias simuladas](DocsMD/feminicidio/historias-simuladas.md) (seis recorridos con capturas).
 
 ## Cómo probarlo
 
@@ -196,8 +201,9 @@ actualiza las gestiones y deja todo en la trazabilidad. Un seguimiento cerrado s
 ## Por definir
 
 La documentación no responde esto; el prototipo adoptó el comportamiento indicado y lo deja a la vista (varias pantallas
-lo señalan con un aviso «La documentación no define…»). Están numeradas igual que en `prototipo/notas-del-producto.md`
-del repositorio `ContadoresTech`; Q-03 quedó resuelta con la nota N-07 y por eso no aparece.
+lo señalan con un aviso «La documentación no define…»). Están numeradas igual que en
+[`DocsMD/feminicidio/notas-del-producto.md`](DocsMD/feminicidio/notas-del-producto.md); Q-03 quedó resuelta con la nota N-07
+y por eso no aparece.
 
 | Código | Pregunta | Qué hace el prototipo |
 |---|---|---|
