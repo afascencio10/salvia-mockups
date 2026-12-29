@@ -1,6 +1,6 @@
 // Registro del caso: las 13 secciones del formulario lineal y acumulativo (módulos 0 a 5).
 // Cada sección se ve en lectura; el agente asignado la edita en modo edición, que solo existe durante una llamada.
-// Cada guardado queda en la trazabilidad con el antes y el después (N-04).
+// Cada guardado queda en el timeline con el antes y el después (N-04).
 
 import { useMemo, useState } from "react";
 import { useFem } from "../../../context/feminicidioCtx.js";
@@ -198,7 +198,7 @@ export default function TabRegistro({ caso, secId, onSeleccionar, puedeEditar, m
           ) : editando ? (
             <EditorSeccion key={`${sec.id}-${meta?.editadoEn || "nuevo"}`} caso={caso} sec={sec}
               onCancelar={() => setEditandoId(null)}
-              onGuardado={(completa) => { setEditandoId(null); setMensaje(completa ? `Sección ${sec.codigo} guardada. Quedó registrada en la trazabilidad.` : `Sección ${sec.codigo} preguardada: podrá completarla más tarde.`); }} />
+              onGuardado={(completa) => { setEditandoId(null); setMensaje(completa ? `Sección ${sec.codigo} guardada. Quedó registrada en el timeline.` : `Sección ${sec.codigo} preguardada: podrá completarla más tarde.`); }} />
           ) : (
             <>
               {camposDeSeccion(sec).length > 0 && <LecturaCampos campos={camposDeSeccion(sec)} valores={caso.registro.valores} globales={caso.registro.valores} ctxAuto={ctxAuto} />}

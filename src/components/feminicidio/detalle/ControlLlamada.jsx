@@ -157,7 +157,7 @@ export function PanelLlamada({ caso, onIniciar, onFinalizar, onIrARegistro, pued
       </div>
       {fallos >= 3 && (
         <Aviso tono="rose" titulo={`${fallos} intentos de contacto seguidos sin éxito`}>
-          Considere avisar a la supervisión y dejar la nota en la trazabilidad. La documentación no define cuántos intentos se hacen ni cómo se registra la pérdida de contacto (Q-05).
+          Considere avisar a la supervisión y dejar la nota en el timeline. La documentación no define cuántos intentos se hacen ni cómo se registra la pérdida de contacto (Q-05).
         </Aviso>
       )}
     </div>

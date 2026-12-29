@@ -1,34 +1,29 @@
-// Trazabilidad del caso: todo lo que va pasando, quién lo hizo y cuándo. Dos vistas: la línea de tiempo
-// (cada evento con su antes → después) y la validación y asignaciones. Las llamadas viven en la pestaña «Contactos».
+// Timeline del caso, con el mismo diseño de la pestaña «Timeline» del Detalle del caso: una línea vertical, un punto de color
+// con ícono por evento y una card con la etiqueta del tipo, la fecha, la descripción y quién lo hizo.
+// Todo lo que va pasando en el caso, quién lo hizo y cuándo; cada evento con su antes → después. Además de los eventos, una
+// segunda vista con la validación y las asignaciones. Las llamadas viven en la pestaña «Contactos».
 
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useFem } from "../../../context/feminicidioCtx.js";
-import { fmtFecha, fmtFechaHora, hoyISO, seccionPorId, diasEntre } from "../../../data/feminicidio/logica.js";
+import { fmtFecha, fmtFechaHora, seccionPorId } from "../../../data/feminicidio/logica.js";
 import Cambios from "./Cambios.jsx";
 import { Pastilla } from "../ui.jsx";
 import { btnPrimario, inputBase } from "../estilos.js";
 
 const CATEGORIAS = {
-  entrada: { etiqueta: "Entrada", icono: "📥", color: "bg-sky-100 text-sky-700" },
-  supervision: { etiqueta: "Supervisión", icono: "🛡️", color: "bg-indigo-100 text-indigo-700" },
-  llamada: { etiqueta: "Llamadas", icono: "📞", color: "bg-emerald-100 text-emerald-700" },
-  contacto: { etiqueta: "Contactos", icono: "📅", color: "bg-sky-100 text-sky-700" },
-  registro: { etiqueta: "Registro", icono: "📝", color: "bg-violet-100 text-violet-700" },
-  seguimiento: { etiqueta: "Seguimiento", icono: "🔁", color: "bg-amber-100 text-amber-700" },
-  gestion: { etiqueta: "Gestiones", icono: "🧭", color: "bg-teal-100 text-teal-700" },
-  cierre: { etiqueta: "Cierre", icono: "🔒", color: "bg-gray-200 text-gray-700" },
-  nota: { etiqueta: "Notas", icono: "💬", color: "bg-gray-100 text-gray-600" },
+  entrada: { etiqueta: "Entrada", icono: "📥", punto: "bg-sky-500", badge: "bg-sky-100 text-sky-700" },
+  supervision: { etiqueta: "Supervisión", icono: "🛡️", punto: "bg-indigo-500", badge: "bg-indigo-100 text-indigo-700" },
+  llamada: { etiqueta: "Llamadas", icono: "📞", punto: "bg-green-500", badge: "bg-green-100 text-green-700" },
+  contacto: { etiqueta: "Contactos", icono: "📅", punto: "bg-cyan-500", badge: "bg-cyan-100 text-cyan-700" },
+  registro: { etiqueta: "Registro", icono: "📝", punto: "bg-violet-500", badge: "bg-violet-100 text-violet-700" },
+  seguimiento: { etiqueta: "Seguimiento", icono: "🔁", punto: "bg-amber-500", badge: "bg-amber-100 text-amber-700" },
+  gestion: { etiqueta: "Gestiones", icono: "🧭", punto: "bg-teal-500", badge: "bg-teal-100 text-teal-700" },
+  cierre: { etiqueta: "Cierre", icono: "🔒", punto: "bg-gray-500", badge: "bg-gray-100 text-gray-700" },
+  nota: { etiqueta: "Notas", icono: "💬", punto: "bg-gray-400", badge: "bg-gray-100 text-gray-600" },
 };
 
 const ROL = { agente_integral: "Agente Integral", agente_familiares: "Agente de familiares", supervision: "Supervisión", sistema: "Sistema" };
-
-function tituloDia(iso) {
-  const d = diasEntre(iso.slice(0, 10), hoyISO());
-  if (d === 0) return "Hoy";
-  if (d === 1) return "Ayer";
-  return fmtFecha(iso.slice(0, 10));
-}
 
 /** Junta los eventos de gestión consecutivos de un mismo seguimiento (un cierre puede generar muchos). */
 function agruparGestiones(items) {
@@ -42,19 +37,34 @@ function agruparGestiones(items) {
   return out.map((x) => (x.grupo && x.items.length === 1 ? x.items[0] : x));
 }
 
+const hora = (ts) => new Date(ts).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
+
+/** Una fila del timeline: punto de color con ícono a la izquierda y card con la etiqueta, la fecha y el contenido. */
+function FilaTimeline({ c, ts, id, children }) {
+  return (
+    <li className="relative flex items-start gap-4 pl-1" data-evento={id} data-categoria={c.etiqueta} data-ts={ts}>
+      <div className={`relative z-10 w-9 h-9 rounded-full ${c.punto} flex items-center justify-center text-sm flex-shrink-0 shadow-sm`} aria-hidden="true">{c.icono}</div>
+      <div className="flex-1 min-w-0 bg-white border border-gray-100 rounded-xl px-4 py-3 shadow-sm">
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${c.badge}`}>{c.etiqueta}</span>
+          <span className="text-xs text-gray-400 whitespace-nowrap">{fmtFecha(ts.slice(0, 10))} · {hora(ts)}</span>
+        </div>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+const quien = (actor) => `${actor?.nombre || "Sistema"}${actor?.rol ? ` · ${ROL[actor.rol] || actor.rol}` : ""}`;
+
 function GrupoGestiones({ g, caso }) {
   const [abierto, setAbierto] = useState(false);
   const seg = caso.seguimientos.find((s) => s.id === g.ref?.id);
-  const c = CATEGORIAS.gestion;
   return (
-    <li className="ml-6 relative">
-      <span className={`absolute -left-[2.35rem] top-0 w-7 h-7 rounded-full flex items-center justify-center text-sm ring-4 ring-white ${c.color}`} aria-hidden="true">{c.icono}</span>
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <p className="text-sm font-semibold text-gray-900">Gestiones actualizadas{seg ? ` en el seguimiento ${seg.n}` : ""} · {g.items.length} cambios</p>
-        <span className="text-xs text-gray-400">{new Date(g.ts).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })}</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
-        <span className="text-xs text-gray-400">{g.actor?.nombre}</span>
+    <FilaTimeline c={CATEGORIAS.gestion} ts={g.ts} id={g.id}>
+      <p className="text-sm text-gray-700 mt-1">Gestiones actualizadas{seg ? ` en el seguimiento ${seg.n}` : ""} · {g.items.length} cambios</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
+        <span className="text-xs text-gray-400">👤 {quien(g.actor)}</span>
         <button onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} className="text-xs text-violet-600 hover:text-violet-800">{abierto ? "Ocultar el detalle" : "Ver el detalle"}</button>
         {seg && <Link to={`/feminicidio/casos/${caso.id}/seguimiento/${seg.id}`} className="text-xs text-violet-600 hover:underline">Ver seguimiento {seg.n}</Link>}
       </div>
@@ -69,7 +79,7 @@ function GrupoGestiones({ g, caso }) {
           ))}
         </ul>
       )}
-    </li>
+    </FilaTimeline>
   );
 }
 
@@ -78,7 +88,7 @@ function Linea({ caso, onIrASeccion, puedeNota }) {
   const [cat, setCat] = useState("todas");
   const [llamada, setLlamada] = useState("");
   const [q, setQ] = useState("");
-  const [recientes, setRecientes] = useState(true);
+  const [recientes, setRecientes] = useState(false); // por defecto, del más antiguo al más reciente, como el Timeline del Detalle del caso
   const [nota, setNota] = useState("");
 
   const conteo = useMemo(() => {
@@ -94,24 +104,13 @@ function Linea({ caso, onIrASeccion, puedeNota }) {
     return recientes ? l.slice().reverse() : l;
   }, [caso.eventos, cat, llamada, q, recientes]);
 
-  const dias = useMemo(() => {
-    const grupos = [];
-    for (const e of eventos) {
-      const dia = e.ts.slice(0, 10);
-      const g = grupos[grupos.length - 1];
-      if (g && g.dia === dia) g.items.push(e);
-      else grupos.push({ dia, items: [e] });
-    }
-    return grupos;
-  }, [eventos]);
-
   const enviarNota = () => { if (nota.trim()) { acciones.agregarNota(caso.id, nota.trim()); setNota(""); } };
 
   return (
     <div>
       {puedeNota && (
         <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 mb-5">
-          <label htmlFor="nota-caso" className="block text-xs font-semibold text-gray-500 mb-1.5">Agregar una nota a la trazabilidad</label>
+          <label htmlFor="nota-caso" className="block text-xs font-semibold text-gray-500 mb-1.5">Agregar una nota al timeline</label>
           <div className="flex gap-2">
             <textarea id="nota-caso" value={nota} onChange={(e) => setNota(e.target.value)} rows={2} className={`${inputBase} flex-1`} placeholder="Hechos, acuerdos o pendientes que no son una respuesta del formulario" />
             <button onClick={enviarNota} disabled={!nota.trim()} className={`${btnPrimario} self-end`}>Agregar nota</button>
@@ -119,7 +118,7 @@ function Linea({ caso, onIrASeccion, puedeNota }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 mb-4">
+      <div className="flex flex-wrap items-center gap-2 mb-5">
         {[["todas", "Todo"], ...Object.entries(CATEGORIAS).map(([id, c]) => [id, c.etiqueta])].filter(([id]) => id === "todas" || conteo[id]).map(([id, t]) => (
           <button key={id} onClick={() => setCat(id)} aria-pressed={cat === id}
             className={`px-3 py-1 rounded-full text-xs border transition-colors ${cat === id ? "bg-violet-600 text-white border-violet-600" : "bg-white text-gray-600 border-gray-200 hover:border-violet-300"}`}>
@@ -131,43 +130,36 @@ function Linea({ caso, onIrASeccion, puedeNota }) {
             <option value="">Todas las llamadas</option>
             {caso.llamadas.map((l) => <option key={l.id} value={l.id}>Llamada {l.n}</option>)}
           </select>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en la trazabilidad" className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 w-44" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en el timeline" aria-label="Buscar en el timeline" className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 w-44" />
           <button onClick={() => setRecientes((r) => !r)} className="text-xs text-gray-500 hover:text-violet-700 whitespace-nowrap">{recientes ? "↓ Más recientes primero" : "↑ Más antiguos primero"}</button>
         </div>
       </div>
 
-      {dias.length === 0 ? <p className="py-10 text-center text-sm text-gray-400">No hay eventos con estos filtros.</p> : (
-        <div className="space-y-6">
-          {dias.map((g) => (
-            <section key={g.dia}>
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{tituloDia(g.dia)} <span className="font-normal normal-case text-gray-300">· {fmtFecha(g.dia)}</span></h3>
-              <ol className="relative border-l border-gray-200 ml-3.5 space-y-4">
-                {agruparGestiones(g.items).map((e) => {
-                  if (e.grupo) return <GrupoGestiones key={e.id} g={e} caso={caso} />;
-                  const c = CATEGORIAS[e.categoria] || CATEGORIAS.nota;
-                  const sec = e.ref?.tipo === "seccion" ? seccionPorId(e.ref.id) : null;
-                  const seg = e.ref?.tipo === "seguimiento" ? caso.seguimientos.find((s) => s.id === e.ref.id) : null;
-                  return (
-                    <li key={e.id} className="ml-6 relative">
-                      <span className={`absolute -left-[2.35rem] top-0 w-7 h-7 rounded-full flex items-center justify-center text-sm ring-4 ring-white ${c.color}`} aria-hidden="true">{c.icono}</span>
-                      <div className="flex flex-wrap items-baseline gap-x-2">
-                        <p className="text-sm font-semibold text-gray-900">{e.titulo}</p>
-                        <span className="text-xs text-gray-400">{new Date(e.ts).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })}</span>
-                      </div>
-                      {e.detalle && <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">{e.detalle}</p>}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
-                        <span className="text-xs text-gray-400">{e.actor?.nombre}{e.actor?.rol ? ` · ${ROL[e.actor.rol] || e.actor.rol}` : ""}</span>
-                        {e.llamadaId && <button onClick={() => setLlamada(e.llamadaId)} className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5 hover:bg-emerald-100">Llamada {Number(e.llamadaId.slice(-2))}</button>}
-                        {sec && <button onClick={() => onIrASeccion(sec.id)} className="text-xs text-violet-600 hover:underline">Ir a la sección {sec.codigo}</button>}
-                        {seg && <Link to={`/feminicidio/casos/${caso.id}/seguimiento/${seg.id}`} className="text-xs text-violet-600 hover:underline">Ver seguimiento {seg.n}</Link>}
-                      </div>
-                      <Cambios cambios={e.cambios} />
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          ))}
+      {eventos.length === 0 ? <p className="py-10 text-center text-sm text-gray-400">No hay eventos con estos filtros.</p> : (
+        <div className="relative">
+          {/* Línea vertical */}
+          <div className="absolute left-[21px] top-0 bottom-0 w-0.5 bg-gray-100" aria-hidden="true" />
+          <ol className="space-y-5 relative">
+            {agruparGestiones(eventos).map((e) => {
+              if (e.grupo) return <GrupoGestiones key={e.id} g={e} caso={caso} />;
+              const c = CATEGORIAS[e.categoria] || CATEGORIAS.nota;
+              const sec = e.ref?.tipo === "seccion" ? seccionPorId(e.ref.id) : null;
+              const seg = e.ref?.tipo === "seguimiento" ? caso.seguimientos.find((s) => s.id === e.ref.id) : null;
+              return (
+                <FilaTimeline key={e.id} c={c} ts={e.ts} id={e.id}>
+                  <p className="text-sm text-gray-700 mt-1">{e.titulo}</p>
+                  {e.detalle && <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{e.detalle}</p>}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
+                    <span className="text-xs text-gray-400">👤 {quien(e.actor)}</span>
+                    {e.llamadaId && <button onClick={() => setLlamada(e.llamadaId)} className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5 hover:bg-emerald-100">Llamada {Number(e.llamadaId.slice(-2))}</button>}
+                    {sec && <button onClick={() => onIrASeccion(sec.id)} className="text-xs text-violet-600 hover:underline">Ir a la sección {sec.codigo}</button>}
+                    {seg && <Link to={`/feminicidio/casos/${caso.id}/seguimiento/${seg.id}`} className="text-xs text-violet-600 hover:underline">Ver seguimiento {seg.n}</Link>}
+                  </div>
+                  <Cambios cambios={e.cambios} />
+                </FilaTimeline>
+              );
+            })}
+          </ol>
         </div>
       )}
     </div>
@@ -211,7 +203,7 @@ function Asignaciones({ caso }) {
   );
 }
 
-export default function TabTrazabilidad({ caso, onIrASeccion, puedeNota }) {
+export default function TabTimeline({ caso, onIrASeccion, puedeNota }) {
   const [vista, setVista] = useState("linea");
   const v = (id, t, n) => (
     <button key={id} onClick={() => setVista(id)} aria-pressed={vista === id}
@@ -219,7 +211,7 @@ export default function TabTrazabilidad({ caso, onIrASeccion, puedeNota }) {
   );
   return (
     <div>
-      <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden mb-5" role="group" aria-label="Vista de la trazabilidad">
+      <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden mb-5" role="group" aria-label="Vista del timeline">
         {v("linea", "Línea de tiempo", caso.eventos.length)}{v("asignaciones", "Validación y asignaciones")}
       </div>
       {vista === "linea" && <Linea caso={caso} onIrASeccion={onIrASeccion} puedeNota={puedeNota} />}

@@ -1,5 +1,5 @@
 // Detalle del caso de feminicidio (N-03): un solo lugar para ver y trabajar el caso.
-// Pestañas: Resumen · Registro del caso (13 secciones, modo edición) · Contactos · Tareas · Trazabilidad.
+// Pestañas: Resumen · Registro del caso (13 secciones, modo edición) · Contactos · Tareas · Timeline.
 
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -17,7 +17,7 @@ import TabResumen from "./detalle/TabResumen.jsx";
 import TabRegistro from "./detalle/TabRegistro.jsx";
 import TabContactos from "./detalle/TabContactos.jsx";
 import TabTareas from "./detalle/TabTareas.jsx";
-import TabTrazabilidad from "./detalle/TabTrazabilidad.jsx";
+import TabTimeline from "./detalle/TabTimeline.jsx";
 
 const NOMBRE_ESTADO_CERRADO = { cerrado_sin_consentimiento: "cerrado sin consentimiento", ciclo_concluido: "con el ciclo concluido" };
 
@@ -37,7 +37,7 @@ export default function DetalleCasoFeminicidio() {
     );
   }
 
-  const NOMBRES_ANTERIORES = { seguimientos: "contactos", gestiones: "tareas" }; // nombres anteriores de las pestañas: los enlaces viejos siguen funcionando
+  const NOMBRES_ANTERIORES = { seguimientos: "contactos", gestiones: "tareas", trazabilidad: "timeline" }; // nombres anteriores de las pestañas: los enlaces viejos siguen funcionando
   const tab = NOMBRES_ANTERIORES[sp.get("tab")] || sp.get("tab") || "resumen";
   const secId = SECCIONES.some((s) => s.id === sp.get("sec")) ? sp.get("sec") : "m0_1";
   const irA = (t, extra = {}) => setSp({ tab: t, ...extra }, { replace: false });
@@ -70,7 +70,7 @@ export default function DetalleCasoFeminicidio() {
     { id: "registro", texto: "Registro del caso", n: `${progreso.completas}/${progreso.total}` },
     { id: "contactos", texto: "Contactos", n: caso.llamadas.length },
     { id: "tareas", texto: "Tareas", n: tareasDelCaso(caso).pendientes.length || undefined },
-    { id: "trazabilidad", texto: "Trazabilidad", n: caso.eventos.length },
+    { id: "timeline", texto: "Timeline", n: caso.eventos.length },
   ];
 
   const esSupervision = rol === "supervision";
@@ -134,8 +134,8 @@ export default function DetalleCasoFeminicidio() {
         {tab === "resumen" && <TabResumen caso={caso} onIrASeccion={irASeccion} />}
         {tab === "registro" && <TabRegistro caso={caso} secId={secId} onSeleccionar={irASeccion} puedeEditar={puedeEditar} motivoNoEdita={motivoNoEdita} />}
         {tab === "contactos" && <TabContactos caso={caso} onIrASeccion={irASeccion} puedeProgramar={puedeLlamar} motivoNoProgramar={motivoNoProgramar} />}
-        {tab === "tareas" && <TabTareas caso={caso} onVerTrazabilidad={() => irA("trazabilidad")} puedeSeguir={puedeSeguir} motivoNoSigue={motivoNoSigue} />}
-        {tab === "trazabilidad" && <TabTrazabilidad caso={caso} onIrASeccion={irASeccion} puedeNota />}
+        {tab === "tareas" && <TabTareas caso={caso} onVerTimeline={() => irA("timeline")} puedeSeguir={puedeSeguir} motivoNoSigue={motivoNoSigue} />}
+        {tab === "timeline" && <TabTimeline caso={caso} onIrASeccion={irASeccion} puedeNota />}
       </div>
 
       {modal === "validar" && <ModalValidarCaso caso={caso} onCerrar={() => setModal(null)} onAsignarDespues={() => setModal("asignar")} />}

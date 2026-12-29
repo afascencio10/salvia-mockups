@@ -1,5 +1,5 @@
 // Módulo de feminicidio (prototipo): recorrido de punta a punta.
-// reporte → apertura → validación → asignación → llamada → registro lineal (13 secciones) → seguimiento → trazabilidad,
+// reporte → apertura → validación → asignación → llamada → registro lineal (13 secciones) → seguimiento → timeline,
 // más los caminos alternos: devolver y corregir, intentos fallidos, cierre por falta de consentimiento, reasignar y reabrir.
 //
 // Cada test arranca con el localStorage vacío, así que el prototipo siembra sus datos de ejemplo
@@ -283,13 +283,13 @@ test.describe("Módulo de feminicidio · recorrido completo", () => {
     await expect(page.getByText("Seguimiento 1 · ver")).toBeVisible(); // la card de la llamada resume el seguimiento que se hizo en ella
     await captura(page, "12-seguimiento-cerrado");
 
-    /* 7 · Finalizar la llamada y revisar la trazabilidad */
+    /* 7 · Finalizar la llamada y revisar el timeline */
     await page.getByRole("button", { name: "Finalizar llamada", exact: true }).click();
     await page.getByRole("dialog").getByRole("textbox").first().fill("Se completó el registro inicial y el primer seguimiento.");
     await page.getByRole("dialog").getByRole("button", { name: "Finalizar llamada" }).click();
     await expect(page.getByText("Modo edición apagado")).toBeVisible();
 
-    await page.getByRole("tab", { name: /^Trazabilidad/ }).click();
+    await page.getByRole("tab", { name: /^Timeline/ }).click();
     for (const texto of [
       new RegExp(`Reporte ${REP(16)} recibido`),
       /Caso abierto con los datos mínimos/,
@@ -302,7 +302,7 @@ test.describe("Módulo de feminicidio · recorrido completo", () => {
     ]) {
       await expect(page.getByText(texto).first()).toBeVisible();
     }
-    await captura(page, "13-trazabilidad");
+    await captura(page, "13-timeline");
 
     expect(errores).toEqual([]);
   });
@@ -417,10 +417,10 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     await expect(avance).toContainText("1 realizado(s)");
     await captura(page, "31-registro-y-seguimiento-en-paralelo");
 
-    // Cada avance queda en la trazabilidad, en la misma llamada
+    // Cada avance queda en el timeline, en la misma llamada
     await page.getByRole("button", { name: "Finalizar llamada", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Finalizar llamada" }).click();
-    await page.getByRole("tab", { name: /^Trazabilidad/ }).click();
+    await page.getByRole("tab", { name: /^Timeline/ }).click();
     for (const texto of [/Seguimiento 1 registrado/, /Sección guardada: 0\.2/, /Sección guardada: 2\.1/, /Llamada \d+ finalizada/]) {
       await expect(page.getByText(texto).first()).toBeVisible();
     }
@@ -443,9 +443,9 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     await expect(page.getByRole("table")).toHaveCount(0); // ya no es una tabla
     await captura(page, "40-contactos");
 
-    // «Llamadas» ya no es una vista de la trazabilidad
-    await page.getByRole("tab", { name: /^Trazabilidad/ }).click();
-    const vistas = page.getByRole("group", { name: "Vista de la trazabilidad" });
+    // «Llamadas» ya no es una vista del timeline
+    await page.getByRole("tab", { name: /^Timeline/ }).click();
+    const vistas = page.getByRole("group", { name: "Vista del timeline" });
     await expect(vistas.getByRole("button", { name: /^Línea de tiempo/ })).toBeVisible();
     await expect(vistas.getByRole("button", { name: /^Llamadas/ })).toHaveCount(0);
 
@@ -480,8 +480,8 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     await expect(cancelado).toContainText("La familia pidió esperar a la audiencia.");
     await captura(page, "41-contacto-cancelado");
 
-    // Los tres movimientos quedan en la trazabilidad
-    await page.getByRole("tab", { name: /^Trazabilidad/ }).click();
+    // Los tres movimientos quedan en el timeline
+    await page.getByRole("tab", { name: /^Timeline/ }).click();
     await expect(page.getByText(/Contacto programado para el/).first()).toBeVisible();
     await expect(page.getByText(/Contacto reprogramado:/).first()).toBeVisible();
     await expect(page.getByText(/cancelado$/).first()).toBeVisible();
@@ -532,6 +532,45 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     expect(errores).toEqual([]);
   });
 
+  test("la pestaña Timeline muestra los eventos como cards con punto de color, de la más antigua a la más reciente", async ({ page }) => {
+    const errores = vigilarErrores(page);
+    await page.goto(`${BASE}/casos`);
+    await actuarComo(page, "Agente de familiares", "Daniela Herrera");
+    await page.goto(`${BASE}/casos/${FEM(1)}?tab=trazabilidad`); // el nombre anterior de la pestaña sigue funcionando
+
+    await expect(page.getByRole("tab", { name: /^Timeline\s*\d+$/, selected: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^Trazabilidad/ })).toHaveCount(0);
+
+    // Una card por evento (los cambios de gestión de un mismo seguimiento se juntan en una), en orden cronológico ascendente
+    const filas = page.locator("li[data-evento]");
+    expect(await filas.count()).toBeGreaterThan(20);
+    const marcas = await filas.evaluateAll((els) => els.map((el) => el.getAttribute("data-ts")));
+    expect(marcas).toEqual([...marcas].sort());
+    await expect(filas.first()).toContainText("Entrada");
+    await expect(filas.first()).toContainText("👤");
+
+    // Cada card lleva la etiqueta del tipo, la fecha y quién lo hizo
+    const llamada = filas.filter({ has: page.locator('span:text-is("Llamadas")') }).first();
+    await expect(llamada).toContainText(/\d{2}\/\d{2}\/\d{4} · /);
+    await expect(llamada).toContainText("Daniela Herrera");
+
+    // El orden se puede invertir y los filtros siguen funcionando
+    await page.getByRole("button", { name: "↑ Más antiguos primero" }).click();
+    const invertidas = await filas.evaluateAll((els) => els.map((el) => el.getAttribute("data-ts")));
+    expect(invertidas).toEqual([...invertidas].sort().reverse());
+    await page.getByRole("button", { name: /^Registro \d+$/ }).click();
+    expect(await filas.count()).toBeGreaterThan(0);
+    await expect(filas.filter({ hasNot: page.locator('span:text-is("Registro")') })).toHaveCount(0);
+    await captura(page, "43-timeline");
+    await page.getByRole("button", { name: /^Todo/ }).click();
+
+    // Agregar una nota la deja en el timeline
+    await page.getByLabel("Agregar una nota al timeline").fill("Nota de prueba del timeline");
+    await page.getByRole("button", { name: "Agregar nota" }).click();
+    await expect(page.getByText("Nota de prueba del timeline")).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
   test("la supervisión reasigna con motivo, reabre y asigna varios casos a la vez", async ({ page }) => {
     const errores = vigilarErrores(page);
     await page.goto(`${BASE}/casos`);
@@ -554,11 +593,11 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     await reabrir.getByRole("button", { name: "Reabrir caso" }).click();
     await expect(reabrir).toBeHidden();
 
-    // Ambos movimientos quedan en la trazabilidad de cada caso
-    await page.goto(`${BASE}/casos/${FEM(3)}?tab=trazabilidad`);
+    // Ambos movimientos quedan en el timeline de cada caso
+    await page.goto(`${BASE}/casos/${FEM(3)}?tab=timeline`);
     await expect(page.getByText(/Caso reasignado:/).first()).toBeVisible();
     await expect(page.getByText("Redistribución de carga entre agentes.").first()).toBeVisible();
-    await page.goto(`${BASE}/casos/${FEM(4)}?tab=trazabilidad`);
+    await page.goto(`${BASE}/casos/${FEM(4)}?tab=timeline`);
     await expect(page.getByText("Caso reabierto por la supervisión").first()).toBeVisible();
     await page.goto(`${BASE}/casos`);
 

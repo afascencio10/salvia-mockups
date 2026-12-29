@@ -1,4 +1,4 @@
-// Lista de cambios «antes → después» que acompaña a los eventos de la trazabilidad.
+// Lista de cambios «antes → después» que acompaña a los eventos del timeline.
 
 import { useState } from "react";
 

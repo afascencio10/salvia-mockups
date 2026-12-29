@@ -32,7 +32,7 @@ npm run dev        # http://localhost:5173/feminicidio  (redirige a la tabla de 
   El estado es por navegador: no se sincroniza entre pestañas abiertas a la vez.
 - **Recorrido sugerido (≈5 min).** *Agente Integral* → «Reportar feminicidio» → «Reportes de feminicidio» → «Abrir caso» ·
   *Supervisión* → «Casos de feminicidio» → «Validar» → «Asignar» · *Agente de familiares* → «Mis casos» → «Iniciar llamada»
-  → en la misma llamada, secciones del registro (0.2 primero) y «Registrar seguimiento», en el orden que se quiera → «Finalizar llamada» → pestaña «Contactos» (ver las llamadas y programar el próximo contacto) → pestaña «Trazabilidad».
+  → en la misma llamada, secciones del registro (0.2 primero) y «Registrar seguimiento», en el orden que se quiera → «Finalizar llamada» → pestaña «Contactos» (ver las llamadas y programar el próximo contacto) → pestaña «Timeline».
 
 ## El flujo en una mirada
 
@@ -82,7 +82,7 @@ Los demás roles del menú lateral (Supervisor, Administrador, Enlace Territoria
 | **Apertura del caso** (formulario de registro, datos mínimos) | `/feminicidio/apertura/:reporteId` · `/feminicidio/apertura` (sin reporte previo) · `/feminicidio/apertura/corregir/:casoId` | Agente Integral | `AperturaCaso.jsx` |
 | **Casos de feminicidio** (tabla de la supervisión: validar y asignar) | `/feminicidio/casos` | Supervisión | `CasosFeminicidio.jsx`, `ModalesSupervision.jsx` |
 | **Mis casos de feminicidio** (lista del agente, con agenda de seguimientos) | `/feminicidio/mis-casos` | Agente de familiares | `MisCasosFeminicidio.jsx` |
-| **Detalle del caso** con **trazabilidad** | `/feminicidio/casos/:casoId` (`?tab=resumen\|registro\|seguimientos\|gestiones\|trazabilidad&sec=…`) | Todos; edita solo el agente asignado | `DetalleCasoFeminicidio.jsx`, `detalle/*` |
+| **Detalle del caso** con **timeline** | `/feminicidio/casos/:casoId` (`?tab=resumen\|registro\|contactos\|tareas\|timeline&sec=…`; los nombres anteriores —`seguimientos`, `gestiones`, `trazabilidad`— siguen funcionando) | Todos; edita solo el agente asignado | `DetalleCasoFeminicidio.jsx`, `detalle/*` |
 | **Formulario de seguimiento** (repetitivo) | `/feminicidio/casos/:casoId/seguimiento` · `…/seguimiento/:segId` | Agente de familiares (edita) · todos (lectura) | `FormSeguimientoFeminicidio.jsx` |
 
 ### Entrada del caso
@@ -118,11 +118,13 @@ llamada** (N-05), con «Ir al registro» y «Registrar seguimiento» para trabaj
 | **Registro del caso** | Las **13 secciones** del registro lineal y acumulativo (N-04, N-05): lista por módulo con su estado (sin iniciar · preguardada · completa · bloqueada), modo lectura o **modo edición** por sección, historial de cada sección y **«Ver cambios»** (antes → después) |
 | **Contactos** | **Próximo contacto** y, debajo, una **card por cada llamada** con la familia, en vertical y de la **más antigua a la más reciente** (resultado, canal, duración, con quién, secciones editadas, resumen y el seguimiento que se hizo en ella). El agente asignado **programa contactos a futuro** («Programar contacto»: fecha, hora opcional, canal y para qué), los **reprograma** o los **cancela con motivo**; las cards de lo programado van al final, con su estado (en N días · hoy · vencido · cancelado). Una llamada efectiva cumple el contacto programado que ya tocaba. «Registrar seguimiento» sigue en la franja de la llamada en curso |
 | **Tareas** | Las gestiones del caso como tareas, con el mismo diseño de la pestaña «Tareas» del Detalle del caso: secciones **Pendientes** y **Completadas** y una card por tarea (ícono, título, estado, descripción, responsable y «Gestionar», que lleva al seguimiento cuando hay una llamada en curso; «Ver el detalle» despliega las respuestas). Son tareas cada **barrera de acceso**, cada **medida de emergencia** (con su propio ciclo) y cada **momento de la acción simbólica**; una queda completada cuando está superada, implementada o finalizada. Al final, la **ruta de atención institucional** (no es una tarea, es de consulta) |
-| **Trazabilidad** | Todo lo que pasó con el caso, con quién y en qué llamada (ver abajo) |
+| **Timeline** | Todo lo que pasó con el caso, con quién y en qué llamada (ver abajo) |
 
-**Trazabilidad.** Dos vistas: *Línea de tiempo* (todo el caso, agrupado por día, con filtros por categoría —entrada,
+**Timeline.** Con el mismo diseño de la pestaña «Timeline» del Detalle del caso: una línea vertical con un punto de color e
+ícono por evento y una card con la etiqueta del tipo, la fecha y la hora, la descripción y quién lo hizo (👤), de la más
+antigua a la más reciente (se puede invertir). Dos vistas: *Línea de tiempo* (todo el caso, con filtros por categoría —entrada,
 supervisión, llamadas, contactos, registro, seguimiento, gestiones, cierre y notas—, por llamada y por texto; las gestiones de
-un mismo seguimiento se agrupan en una fila) y *Validación y asignaciones*. El detalle de cada llamada ya no está aquí: vive
+un mismo seguimiento se agrupan en una card) y *Validación y asignaciones*. El detalle de cada llamada ya no está aquí: vive
 en la pestaña **Contactos**. Cada evento enlaza a la sección o al seguimiento afectado. En la línea de tiempo se pueden
 dejar **notas**, que quedan con el nombre de quien las escribe. Las ediciones de una sección guardan quién, cuándo, en qué
 llamada y los cambios campo a campo (N-04).
@@ -250,7 +252,7 @@ src/
     ReportarFeminicidio.jsx  ReportesFeminicidio.jsx  AperturaCaso.jsx
     CasosFeminicidio.jsx     ModalesSupervision.jsx   MisCasosFeminicidio.jsx
     DetalleCasoFeminicidio.jsx  FormSeguimientoFeminicidio.jsx
-    detalle/   TabResumen · TabRegistro · TabContactos · TabTareas · TabTrazabilidad · ControlLlamada · Cambios
+    detalle/   TabResumen · TabRegistro · TabContactos · TabTareas · TabTimeline · ControlLlamada · Cambios
     campos/    CampoFormulario · BloqueRepetible · FormularioGrupos · LecturaCampos · utilCampos
     ui.jsx  estilos.js  rolesSidebar.js
   context/     FeminicidioContext.jsx · feminicidioCtx.js     (estado + persistencia en localStorage)

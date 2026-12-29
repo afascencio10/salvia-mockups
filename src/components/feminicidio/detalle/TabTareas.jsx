@@ -89,7 +89,7 @@ function RutaDeAtencion({ caso }) {
   );
 }
 
-export default function TabTareas({ caso, onVerTrazabilidad, puedeSeguir, motivoNoSigue }) {
+export default function TabTareas({ caso, onVerTimeline, puedeSeguir, motivoNoSigue }) {
   const { pendientes, completadas } = tareasDelCaso(caso);
   const hayTareas = pendientes.length + completadas.length > 0;
 
@@ -97,7 +97,7 @@ export default function TabTareas({ caso, onVerTrazabilidad, puedeSeguir, motivo
     <div className="space-y-6">
       <Aviso tono="gray">
         Las tareas se actualizan desde el <Link className="underline" to={`/feminicidio/casos/${caso.id}/seguimiento`}>seguimiento</Link> y aquí se ve su estado más reciente.
-        Cada cambio queda en la <button onClick={onVerTrazabilidad} className="underline">trazabilidad</button>.
+        Cada cambio queda en el <button onClick={onVerTimeline} className="underline">timeline</button>.
       </Aviso>
 
       {!hayTareas && <p className="py-6 text-center text-sm text-gray-400">Todavía no hay tareas. Aparecen cuando el seguimiento registra una barrera, una medida de emergencia o la acción simbólica.</p>}

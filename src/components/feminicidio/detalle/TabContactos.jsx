@@ -82,7 +82,7 @@ function ModalCancelarContacto({ caso, contacto, onCerrar }) {
     >
       <label htmlFor="contacto-cancela" className="block text-xs font-medium text-gray-700 mb-1">¿Por qué se cancela?</label>
       <textarea id="contacto-cancela" value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} className={inputBase} placeholder="Por ejemplo: la familia pidió que se llamara más adelante" />
-      <p className="text-[11px] text-gray-400 mt-2">El contacto no se borra: queda en la lista como cancelado y en la trazabilidad del caso.</p>
+      <p className="text-[11px] text-gray-400 mt-2">El contacto no se borra: queda en la lista como cancelado y en el timeline del caso.</p>
     </Modal>
   );
 }
