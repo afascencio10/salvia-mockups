@@ -445,9 +445,9 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
 
     // «Llamadas» ya no es una vista del timeline
     await page.getByRole("tab", { name: /^Timeline/ }).click();
-    const vistas = page.getByRole("group", { name: "Vista del timeline" });
-    await expect(vistas.getByRole("button", { name: /^Línea de tiempo/ })).toBeVisible();
-    await expect(vistas.getByRole("button", { name: /^Llamadas/ })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Vista del timeline" })).toHaveCount(0); // el Timeline es solo la línea de tiempo
+    await expect(page.getByRole("button", { name: /^Llamadas/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Validación y asignaciones/ })).toHaveCount(0);
 
     // Programar, reprogramar y cancelar un contacto
     await page.getByRole("tab", { name: /^Contactos/ }).click();
@@ -522,8 +522,12 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     await expect(pendientes.first()).toContainText("Estado de la barrera");
     await captura(page, "42-tareas");
 
-    // La ruta de atención sigue disponible al final
+    // La ruta de atención sigue disponible al final, junto con la validación de la supervisión y las asignaciones
     await expect(page.getByText("Ruta de atención institucional")).toBeVisible();
+    await expect(page.getByText("Validación de la supervisión", { exact: true })).toBeVisible();
+    await expect(page.getByText("Validado", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Agentes de familiares asignados", { exact: true })).toBeVisible();
+    await expect(page.getByText("Agente actual", { exact: true })).toBeVisible();
 
     // Un caso sin tareas lo dice y conserva la ruta
     await page.goto(`${BASE}/casos/${FEM(5)}?tab=tareas`);
@@ -540,6 +544,7 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
 
     await expect(page.getByRole("tab", { name: /^Timeline\s*\d+$/, selected: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: /^Trazabilidad/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Validación y asignaciones/ })).toHaveCount(0);
 
     // Una card por evento (los cambios de gestión de un mismo seguimiento se juntan en una), en orden cronológico ascendente
     const filas = page.locator("li[data-evento]");

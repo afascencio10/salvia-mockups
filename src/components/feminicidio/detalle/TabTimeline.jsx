@@ -1,14 +1,13 @@
 // Timeline del caso, con el mismo diseño de la pestaña «Timeline» del Detalle del caso: una línea vertical, un punto de color
 // con ícono por evento y una card con la etiqueta del tipo, la fecha, la descripción y quién lo hizo.
-// Todo lo que va pasando en el caso, quién lo hizo y cuándo; cada evento con su antes → después. Además de los eventos, una
-// segunda vista con la validación y las asignaciones. Las llamadas viven en la pestaña «Contactos».
+// Todo lo que va pasando en el caso, quién lo hizo y cuándo; cada evento con su antes → después.
+// La validación y las asignaciones viven en la pestaña «Tareas»; las llamadas, en «Contactos».
 
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useFem } from "../../../context/feminicidioCtx.js";
-import { fmtFecha, fmtFechaHora, seccionPorId } from "../../../data/feminicidio/logica.js";
+import { fmtFecha, seccionPorId } from "../../../data/feminicidio/logica.js";
 import Cambios from "./Cambios.jsx";
-import { Pastilla } from "../ui.jsx";
 import { btnPrimario, inputBase } from "../estilos.js";
 
 const CATEGORIAS = {
@@ -83,7 +82,7 @@ function GrupoGestiones({ g, caso }) {
   );
 }
 
-function Linea({ caso, onIrASeccion, puedeNota }) {
+export default function TabTimeline({ caso, onIrASeccion, puedeNota }) {
   const { acciones } = useFem();
   const [cat, setCat] = useState("todas");
   const [llamada, setLlamada] = useState("");
@@ -162,60 +161,6 @@ function Linea({ caso, onIrASeccion, puedeNota }) {
           </ol>
         </div>
       )}
-    </div>
-  );
-}
-
-function Asignaciones({ caso }) {
-  const historial = caso.validacion.historial;
-  return (
-    <div className="grid md:grid-cols-2 gap-6">
-      <section>
-        <h3 className="text-sm font-semibold text-gray-900 mb-3">Validación de la supervisión</h3>
-        {!historial.length ? <p className="text-sm text-gray-400">{caso.estado === "pendiente_validacion" ? "Pendiente de validación." : "Sin decisiones registradas."}</p> : (
-          <ol className="space-y-3">
-            {historial.map((h, i) => (
-              <li key={i} className="border border-gray-200 rounded-lg px-3.5 py-2.5">
-                <div className="flex items-center justify-between"><Pastilla tono={h.resultado === "validado" ? "emerald" : "rose"}>{h.resultado === "validado" ? "Validado" : "Devuelto"}</Pastilla><span className="text-xs text-gray-400">{fmtFechaHora(h.fecha)}</span></div>
-                <p className="text-xs text-gray-500 mt-1.5">{h.por.nombre}</p>
-                {h.comentario && <p className="text-sm text-gray-700 mt-1">{h.comentario}</p>}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-      <section>
-        <h3 className="text-sm font-semibold text-gray-900 mb-3">Agentes de familiares asignados</h3>
-        {!caso.asignaciones.length ? <p className="text-sm text-gray-400">Todavía no se ha asignado a ningún agente.</p> : (
-          <ol className="space-y-3">
-            {caso.asignaciones.slice().reverse().map((a, i) => (
-              <li key={i} className="border border-gray-200 rounded-lg px-3.5 py-2.5">
-                <div className="flex items-center justify-between"><p className="text-sm font-medium text-gray-900">{a.agenteNombre}</p>{!a.hasta ? <Pastilla tono="emerald">Agente actual</Pastilla> : <Pastilla tono="gray">Anterior</Pastilla>}</div>
-                <p className="text-xs text-gray-400 mt-0.5">Desde {fmtFecha(a.desde)}{a.hasta ? ` hasta ${fmtFecha(a.hasta)}` : ""} · asignó {a.por}</p>
-                {a.motivo && <p className="text-sm text-gray-600 mt-1">{a.motivo}</p>}
-              </li>
-            ))}
-          </ol>
-        )}
-        <p className="text-[11px] text-gray-400 mt-3">Solo un agente de familiares tiene el caso a la vez; el historial de las reasignaciones se conserva.</p>
-      </section>
-    </div>
-  );
-}
-
-export default function TabTimeline({ caso, onIrASeccion, puedeNota }) {
-  const [vista, setVista] = useState("linea");
-  const v = (id, t, n) => (
-    <button key={id} onClick={() => setVista(id)} aria-pressed={vista === id}
-      className={`px-3.5 py-1.5 text-sm transition-colors ${vista === id ? "bg-violet-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"}`}>{t}{n !== undefined && <span className="ml-1.5 text-xs opacity-70">{n}</span>}</button>
-  );
-  return (
-    <div>
-      <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden mb-5" role="group" aria-label="Vista del timeline">
-        {v("linea", "Línea de tiempo", caso.eventos.length)}{v("asignaciones", "Validación y asignaciones")}
-      </div>
-      {vista === "linea" && <Linea caso={caso} onIrASeccion={onIrASeccion} puedeNota={puedeNota} />}
-      {vista === "asignaciones" && <Asignaciones caso={caso} />}
     </div>
   );
 }

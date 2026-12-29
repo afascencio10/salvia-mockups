@@ -82,7 +82,7 @@ Lista de las solicitudes de la persona, la más reciente primero, con las column
 | Detalle del caso con timeline | `/feminicidio/casos/:casoId` | `feminicidio/DetalleCasoFeminicidio.jsx` (+ `detalle/*`) |
 | Formulario de seguimiento (repetitivo) | `/feminicidio/casos/:casoId/seguimiento` · `…/seguimiento/:segId` | `feminicidio/FormSeguimientoFeminicidio.jsx` |
 
-El Detalle del caso tiene 5 tabs: **Resumen · Registro del caso (13 secciones, modo edición dentro de una llamada) · Contactos (las llamadas en cards, de la más antigua a la más reciente, y los contactos programados a futuro) · Tareas (las gestiones —barreras, medidas de emergencia y acción simbólica— en Pendientes y Completadas) · Timeline (todo lo que pasó con el caso, en cards sobre una línea vertical)**.
+El Detalle del caso tiene 5 tabs: **Resumen · Registro del caso (13 secciones, modo edición dentro de una llamada) · Contactos (las llamadas en cards, de la más antigua a la más reciente, y los contactos programados a futuro) · Tareas (las gestiones —barreras, medidas de emergencia y acción simbólica— en Pendientes y Completadas, más la validación de la supervisión y las asignaciones) · Timeline (todo lo que pasó con el caso, en cards sobre una línea vertical)**.
 
 Flujo: **reporte → apertura (Agente Integral) → validación → asignación (Supervisión) → llamadas con la familia (registro del caso + seguimiento repetitivo, en paralelo desde la primera llamada)**. Solo hay **un** agente de familiares por caso.
 

@@ -2,11 +2,12 @@
 // con una card por tarea (ícono, título, estado, descripción, responsable y botón «Gestionar»).
 // Las tareas son las gestiones del caso: barreras de acceso, medidas de emergencia y acción simbólica. No tienen formulario
 // propio: se actualizan desde el seguimiento. Q-08: cómo se modelan estas gestiones «con ciclo propio» sigue abierto.
-// La ruta de atención institucional no es una tarea, pero es parte de esas gestiones: queda al final, como consulta.
+// Al final, como consulta: la ruta de atención institucional (parte de esas gestiones) y la validación de la supervisión con
+// las asignaciones del caso, que antes vivían en la trazabilidad.
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MODULOS_SEG, esVacio, tareasDelCaso } from "../../../data/feminicidio/logica.js";
+import { MODULOS_SEG, esVacio, fmtFecha, fmtFechaHora, tareasDelCaso } from "../../../data/feminicidio/logica.js";
 import LecturaCampos from "../campos/LecturaCampos.jsx";
 import { Aviso, Pastilla, Plegable } from "../ui.jsx";
 
@@ -89,6 +90,46 @@ function RutaDeAtencion({ caso }) {
   );
 }
 
+function Validacion({ caso }) {
+  const historial = caso.validacion.historial;
+  return (
+    <div>
+      <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Validación de la supervisión</p>
+      {!historial.length ? <p className="text-sm text-gray-400">{caso.estado === "pendiente_validacion" ? "Pendiente de validación." : "Sin decisiones registradas."}</p> : (
+        <ol className="space-y-3">
+          {historial.map((h, i) => (
+            <li key={i} className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm">
+              <div className="flex items-center justify-between gap-2"><Pastilla tono={h.resultado === "validado" ? "emerald" : "rose"}>{h.resultado === "validado" ? "Validado" : "Devuelto"}</Pastilla><span className="text-xs text-gray-400">{fmtFechaHora(h.fecha)}</span></div>
+              <p className="text-xs text-gray-400 mt-1.5">👤 {h.por.nombre}</p>
+              {h.comentario && <p className="text-sm text-gray-700 mt-1">{h.comentario}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function Asignaciones({ caso }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Agentes de familiares asignados</p>
+      {!caso.asignaciones.length ? <p className="text-sm text-gray-400">Todavía no se ha asignado a ningún agente.</p> : (
+        <ol className="space-y-3">
+          {caso.asignaciones.slice().reverse().map((a, i) => (
+            <li key={i} className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm">
+              <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium text-gray-800">{a.agenteNombre}</p>{!a.hasta ? <Pastilla tono="emerald">Agente actual</Pastilla> : <Pastilla tono="gray">Anterior</Pastilla>}</div>
+              <p className="text-xs text-gray-400 mt-0.5">Desde {fmtFecha(a.desde)}{a.hasta ? ` hasta ${fmtFecha(a.hasta)}` : ""} · asignó {a.por}</p>
+              {a.motivo && <p className="text-sm text-gray-600 mt-1">{a.motivo}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="text-[11px] text-gray-400 mt-3">Solo un agente de familiares tiene el caso a la vez; el historial de las reasignaciones se conserva.</p>
+    </div>
+  );
+}
+
 export default function TabTareas({ caso, onVerTimeline, puedeSeguir, motivoNoSigue }) {
   const { pendientes, completadas } = tareasDelCaso(caso);
   const hayTareas = pendientes.length + completadas.length > 0;
@@ -123,6 +164,8 @@ export default function TabTareas({ caso, onVerTimeline, puedeSeguir, motivoNoSi
       )}
 
       <RutaDeAtencion caso={caso} />
+      <Validacion caso={caso} />
+      <Asignaciones caso={caso} />
     </div>
   );
 }
