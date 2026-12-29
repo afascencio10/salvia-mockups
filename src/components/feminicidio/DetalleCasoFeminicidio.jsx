@@ -1,12 +1,12 @@
 // Detalle del caso de feminicidio (N-03): un solo lugar para ver y trabajar el caso.
-// Pestañas: Resumen · Registro del caso (13 secciones, modo edición) · Contactos · Gestiones · Trazabilidad.
+// Pestañas: Resumen · Registro del caso (13 secciones, modo edición) · Contactos · Tareas · Trazabilidad.
 
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useFem } from "../../context/feminicidioCtx.js";
 import {
   ESTADOS_ACTIVOS, SECCIONES, alertasDelCaso, documentoVictima, estadoSeccion, fmtFecha, hace, lugarDelHecho,
-  nombreVictima, progresoRegistro, registroCompleto, seccionBloqueada, fechaDelHecho,
+  nombreVictima, progresoRegistro, registroCompleto, seccionBloqueada, fechaDelHecho, tareasDelCaso,
 } from "../../data/feminicidio/logica.js";
 import { Alertas, Avatar, Aviso, BadgeEstadoFem, BadgePrioridad, BarraPrototipo, Pastilla } from "./ui.jsx";
 import { btnPrimario, btnSecundario } from "./estilos.js";
@@ -16,7 +16,7 @@ import AvanceParalelo from "./detalle/AvanceParalelo.jsx";
 import TabResumen from "./detalle/TabResumen.jsx";
 import TabRegistro from "./detalle/TabRegistro.jsx";
 import TabContactos from "./detalle/TabContactos.jsx";
-import TabGestiones from "./detalle/TabGestiones.jsx";
+import TabTareas from "./detalle/TabTareas.jsx";
 import TabTrazabilidad from "./detalle/TabTrazabilidad.jsx";
 
 const NOMBRE_ESTADO_CERRADO = { cerrado_sin_consentimiento: "cerrado sin consentimiento", ciclo_concluido: "con el ciclo concluido" };
@@ -37,7 +37,8 @@ export default function DetalleCasoFeminicidio() {
     );
   }
 
-  const tab = (sp.get("tab") === "seguimientos" ? "contactos" : sp.get("tab")) || "resumen"; // «seguimientos» es el nombre anterior de la pestaña
+  const NOMBRES_ANTERIORES = { seguimientos: "contactos", gestiones: "tareas" }; // nombres anteriores de las pestañas: los enlaces viejos siguen funcionando
+  const tab = NOMBRES_ANTERIORES[sp.get("tab")] || sp.get("tab") || "resumen";
   const secId = SECCIONES.some((s) => s.id === sp.get("sec")) ? sp.get("sec") : "m0_1";
   const irA = (t, extra = {}) => setSp({ tab: t, ...extra }, { replace: false });
   const irASeccion = (id) => irA("registro", { sec: id });
@@ -68,7 +69,7 @@ export default function DetalleCasoFeminicidio() {
     { id: "resumen", texto: "Resumen" },
     { id: "registro", texto: "Registro del caso", n: `${progreso.completas}/${progreso.total}` },
     { id: "contactos", texto: "Contactos", n: caso.llamadas.length },
-    { id: "gestiones", texto: "Gestiones" },
+    { id: "tareas", texto: "Tareas", n: tareasDelCaso(caso).pendientes.length || undefined },
     { id: "trazabilidad", texto: "Trazabilidad", n: caso.eventos.length },
   ];
 
@@ -133,7 +134,7 @@ export default function DetalleCasoFeminicidio() {
         {tab === "resumen" && <TabResumen caso={caso} onIrASeccion={irASeccion} />}
         {tab === "registro" && <TabRegistro caso={caso} secId={secId} onSeleccionar={irASeccion} puedeEditar={puedeEditar} motivoNoEdita={motivoNoEdita} />}
         {tab === "contactos" && <TabContactos caso={caso} onIrASeccion={irASeccion} puedeProgramar={puedeLlamar} motivoNoProgramar={motivoNoProgramar} />}
-        {tab === "gestiones" && <TabGestiones caso={caso} onVerTrazabilidad={() => irA("trazabilidad")} />}
+        {tab === "tareas" && <TabTareas caso={caso} onVerTrazabilidad={() => irA("trazabilidad")} puedeSeguir={puedeSeguir} motivoNoSigue={motivoNoSigue} />}
         {tab === "trazabilidad" && <TabTrazabilidad caso={caso} onIrASeccion={irASeccion} puedeNota />}
       </div>
 

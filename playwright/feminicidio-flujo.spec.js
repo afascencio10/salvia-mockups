@@ -494,6 +494,44 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     expect(errores).toEqual([]);
   });
 
+  test("la pestaña Tareas muestra las gestiones como tareas pendientes y completadas", async ({ page }) => {
+    const errores = vigilarErrores(page);
+    await page.goto(`${BASE}/casos`);
+    await actuarComo(page, "Agente de familiares", "Daniela Herrera");
+    await page.goto(`${BASE}/casos/${FEM(1)}?tab=gestiones`); // el nombre anterior de la pestaña sigue funcionando
+
+    await expect(page.getByRole("tab", { name: /^Tareas\s*4$/, selected: true })).toBeVisible(); // 4 tareas pendientes
+    await expect(page.getByRole("tab", { name: /^Gestiones/ })).toHaveCount(0);
+    await expect(page.getByText(/^Pendientes\s*\(4\)$/)).toBeVisible();
+    await expect(page.getByText(/^Completadas\s*\(3\)$/)).toBeVisible();
+
+    // Pendientes: la barrera en gestión y los momentos de la acción simbólica; completadas: barrera superada y medidas entregadas
+    const pendientes = page.locator('[data-completada="false"]');
+    await expect(pendientes).toHaveCount(4);
+    await expect(pendientes.first()).toContainText("En gestión");
+    await expect(pendientes.filter({ hasText: "Acción simbólica" })).toHaveCount(3);
+    await expect(page.locator('[data-completada="true"]')).toHaveCount(3);
+    await expect(page.locator('[data-completada="true"][data-tarea="me"]')).toHaveCount(2);
+
+    // «Gestionar» lleva al seguimiento, pero solo con una llamada en curso
+    await expect(pendientes.first().getByRole("link", { name: "Gestionar" })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.locator('[data-completada="true"]').first().getByRole("link", { name: "Gestionar" })).toHaveCount(0);
+
+    // El detalle de cada tarea se despliega
+    await pendientes.first().getByRole("button", { name: "Ver el detalle" }).click();
+    await expect(pendientes.first()).toContainText("Estado de la barrera");
+    await captura(page, "42-tareas");
+
+    // La ruta de atención sigue disponible al final
+    await expect(page.getByText("Ruta de atención institucional")).toBeVisible();
+
+    // Un caso sin tareas lo dice y conserva la ruta
+    await page.goto(`${BASE}/casos/${FEM(5)}?tab=tareas`);
+    await expect(page.getByText(/Todavía no hay tareas/)).toBeVisible();
+    await expect(page.getByText("Ruta de atención institucional")).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
   test("la supervisión reasigna con motivo, reabre y asigna varios casos a la vez", async ({ page }) => {
     const errores = vigilarErrores(page);
     await page.goto(`${BASE}/casos`);

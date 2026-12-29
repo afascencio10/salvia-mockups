@@ -380,6 +380,64 @@ export function validarSeguimiento(resp, caso) {
   return { errores, bloquesError, faltantesPorModulo, total, valida: total === 0 };
 }
 
+/* ───────────────────────── Tareas del caso ───────────────────────── */
+
+// Las gestiones del caso (barreras, medidas de emergencia y acción simbólica) vistas como tareas: pendientes o completadas.
+// El estado de cada gestión decide en cuál lista cae y con qué color se ve (completada · en proceso · pendiente · alerta).
+const TONO_ESTADO_GESTION = {
+  Superada: "completada", "En gestión": "proceso", "Pendiente de respuesta institucional": "pendiente", "No superada": "alerta",
+  Aprobada: "pendiente", "En proceso de implementación": "proceso", Implementada: "completada", Finalizada: "completada", "No implementada": "alerta",
+};
+
+export function tareasDelCaso(caso) {
+  const g = caso.gestiones || {};
+  const accion = g.accionSimbolica || {};
+  const tareas = [];
+
+  for (const b of g.barreras || []) {
+    const tono = TONO_ESTADO_GESTION[b.estado] || "pendiente";
+    tareas.push({
+      id: `barrera-${b._id}`, tipo: "barrera", icono: "🚧", completada: tono === "completada", tono, estado: b.estado || "Pendiente",
+      titulo: `Barrera de acceso · ${b.sector || "sin sector"}${b.institucion ? ` · ${b.institucion}` : ""}`,
+      descripcion: (b.barreras || []).join(" · ") || b.descripcion || "",
+      detalle: { tipo: "campos", campos: BLOQUE_BARRERAS.campos, valores: b },
+    });
+  }
+
+  for (const m of g.me || []) {
+    const tono = TONO_ESTADO_GESTION[m.estado] || "pendiente";
+    const medidas = [].concat(m.medida ?? []).map((x) => (x === "Otra medida definida (especifique)" ? m.medida_otra || x : x)).join(", ");
+    tareas.push({
+      id: `me-${m._id}`, tipo: "me", icono: "🛡️", completada: tono === "completada", tono, estado: m.estado || "Pendiente",
+      titulo: `Medida de emergencia · ${medidas || "sin definir"}`,
+      descripcion: [m.entregada && `Entrega: ${m.entregada}`, m.fecha_otorgamiento && `Otorgada el ${fmtFecha(m.fecha_otorgamiento)}`].filter(Boolean).join(" · "),
+      detalle: { tipo: "campos", campos: BLOQUE_ME.campos, valores: m },
+    });
+  }
+
+  // La acción simbólica se diligencia por etapas: cada momento es una tarea que aparece cuando se responde su primera pregunta.
+  const momentos = [];
+  for (const gr of MODULOS_SEG[4].grupos) {
+    const nombre = gr.momento || gr.titulo;
+    let m = momentos.find((x) => x.nombre === nombre);
+    if (!m) { m = { nombre, grupos: [] }; momentos.push(m); }
+    m.grupos.push(gr);
+  }
+  for (const m of momentos) {
+    const campos = m.grupos.flatMap((gr) => gr.campos).filter((c) => c.tipo !== "info" && campoVisible(c, accion));
+    const respondidas = campos.filter((c) => !esVacio(accion[c.id])).length;
+    if (!respondidas) continue;
+    const completa = respondidas === campos.length;
+    tareas.push({
+      id: `as-${m.nombre}`, tipo: "accion_simbolica", icono: "🕊️", completada: completa, tono: completa ? "completada" : "proceso", estado: completa ? "Completada" : "En proceso",
+      titulo: `Acción simbólica · ${m.nombre}`, descripcion: `${respondidas} de ${campos.length} preguntas respondidas`,
+      detalle: { tipo: "grupos", grupos: m.grupos, valores: accion },
+    });
+  }
+
+  return { pendientes: tareas.filter((t) => !t.completada), completadas: tareas.filter((t) => t.completada) };
+}
+
 /** Estado de un módulo del seguimiento para el menú: sin_datos | en_curso | completo. */
 export function estadoModuloSeguimiento(modulo, resp, caso) {
   const campos = [];

@@ -117,7 +117,7 @@ llamada** (N-05), con «Ir al registro» y «Registrar seguimiento» para trabaj
 | **Resumen** | Qué sigue según el estado, datos de la apertura, familia y contacto, avance por módulo y gestiones |
 | **Registro del caso** | Las **13 secciones** del registro lineal y acumulativo (N-04, N-05): lista por módulo con su estado (sin iniciar · preguardada · completa · bloqueada), modo lectura o **modo edición** por sección, historial de cada sección y **«Ver cambios»** (antes → después) |
 | **Contactos** | **Próximo contacto** y, debajo, una **card por cada llamada** con la familia, en vertical y de la **más antigua a la más reciente** (resultado, canal, duración, con quién, secciones editadas, resumen y el seguimiento que se hizo en ella). El agente asignado **programa contactos a futuro** («Programar contacto»: fecha, hora opcional, canal y para qué), los **reprograma** o los **cancela con motivo**; las cards de lo programado van al final, con su estado (en N días · hoy · vencido · cancelado). Una llamada efectiva cumple el contacto programado que ya tocaba. «Registrar seguimiento» sigue en la franja de la llamada en curso |
-| **Gestiones** | Estado más reciente de las barreras, las medidas de emergencia (cada una con su propio ciclo), la ruta de atención y la acción simbólica |
+| **Tareas** | Las gestiones del caso como tareas, con el mismo diseño de la pestaña «Tareas» del Detalle del caso: secciones **Pendientes** y **Completadas** y una card por tarea (ícono, título, estado, descripción, responsable y «Gestionar», que lleva al seguimiento cuando hay una llamada en curso; «Ver el detalle» despliega las respuestas). Son tareas cada **barrera de acceso**, cada **medida de emergencia** (con su propio ciclo) y cada **momento de la acción simbólica**; una queda completada cuando está superada, implementada o finalizada. Al final, la **ruta de atención institucional** (no es una tarea, es de consulta) |
 | **Trazabilidad** | Todo lo que pasó con el caso, con quién y en qué llamada (ver abajo) |
 
 **Trazabilidad.** Dos vistas: *Línea de tiempo* (todo el caso, agrupado por día, con filtros por categoría —entrada,
@@ -250,7 +250,7 @@ src/
     ReportarFeminicidio.jsx  ReportesFeminicidio.jsx  AperturaCaso.jsx
     CasosFeminicidio.jsx     ModalesSupervision.jsx   MisCasosFeminicidio.jsx
     DetalleCasoFeminicidio.jsx  FormSeguimientoFeminicidio.jsx
-    detalle/   TabResumen · TabRegistro · TabContactos · TabGestiones · TabTrazabilidad · ControlLlamada · Cambios
+    detalle/   TabResumen · TabRegistro · TabContactos · TabTareas · TabTrazabilidad · ControlLlamada · Cambios
     campos/    CampoFormulario · BloqueRepetible · FormularioGrupos · LecturaCampos · utilCampos
     ui.jsx  estilos.js  rolesSidebar.js
   context/     FeminicidioContext.jsx · feminicidioCtx.js     (estado + persistencia en localStorage)
