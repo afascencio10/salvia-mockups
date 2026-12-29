@@ -114,7 +114,7 @@ llamada** (N-05), con «Ir al registro» y «Registrar seguimiento» para trabaj
 
 | Pestaña | Contenido |
 |---|---|
-| **Resumen** | Qué sigue según el estado, datos de la apertura, familia y contacto, avance por módulo, gestiones y últimos movimientos |
+| **Resumen** | Qué sigue según el estado, datos de la apertura, familia y contacto, avance por módulo y gestiones |
 | **Registro del caso** | Las **13 secciones** del registro lineal y acumulativo (N-04, N-05): lista por módulo con su estado (sin iniciar · preguardada · completa · bloqueada), modo lectura o **modo edición** por sección, historial de cada sección y **«Ver cambios»** (antes → después) |
 | **Seguimientos** | Próximo seguimiento sugerido, «Registrar seguimiento» y la tabla de seguimientos cerrados (barreras abiertas y medidas de emergencia en cada uno) |
 | **Gestiones** | Estado más reciente de las barreras, las medidas de emergencia (cada una con su propio ciclo), la ruta de atención y la acción simbólica |

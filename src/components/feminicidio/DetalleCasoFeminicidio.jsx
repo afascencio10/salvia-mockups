@@ -128,7 +128,7 @@ export default function DetalleCasoFeminicidio() {
       </div>
 
       <div role="tabpanel">
-        {tab === "resumen" && <TabResumen caso={caso} onIrASeccion={irASeccion} onVerTrazabilidad={() => irA("trazabilidad")} />}
+        {tab === "resumen" && <TabResumen caso={caso} onIrASeccion={irASeccion} />}
         {tab === "registro" && <TabRegistro caso={caso} secId={secId} onSeleccionar={irASeccion} puedeEditar={puedeEditar} motivoNoEdita={motivoNoEdita} />}
         {tab === "seguimientos" && <TabSeguimientos caso={caso} puedeSeguir={puedeSeguir} motivoNoSigue={motivoNoSigue} llamadaActiva={!!caso.llamadaActiva} />}
         {tab === "gestiones" && <TabGestiones caso={caso} onVerTrazabilidad={() => irA("trazabilidad")} />}

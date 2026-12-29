@@ -1,9 +1,9 @@
-// Resumen del caso: qué sigue, datos de la apertura, familia, avance del registro y últimos movimientos.
+// Resumen del caso: qué sigue, datos de la apertura, familia, avance del registro y gestiones.
 
 import { Link } from "react-router-dom";
 import { MODULOS_REGISTRO } from "../../../data/feminicidio/registroSchema.js";
 import {
-  SECCIONES, diasEntre, estadoSeccion, fmtFecha, fmtFechaHora, hace, hoyISO, progresoRegistro,
+  SECCIONES, diasEntre, estadoSeccion, fmtFecha, hace, hoyISO, progresoRegistro,
   proximoSeguimiento, seccionBloqueada, ultimoContacto,
 } from "../../../data/feminicidio/logica.js";
 import { Aviso, Dato, Pastilla, Tarjeta } from "../ui.jsx";
@@ -40,7 +40,7 @@ function QueSigue({ caso, onIrASeccion }) {
   return <Aviso tono="gray" titulo="Ciclo de atención concluido">{caso.cierre?.motivo}{caso.cierre?.descripcion ? `. ${caso.cierre.descripcion}` : ""} · {fmtFecha(caso.cierre?.fecha)}</Aviso>;
 }
 
-export default function TabResumen({ caso, onIrASeccion, onVerTrazabilidad }) {
+export default function TabResumen({ caso, onIrASeccion }) {
   const a = caso.apertura.valores;
   const v = caso.registro.valores;
   const voceria = caso.registro.bloques.m1_1 || [];
@@ -113,17 +113,6 @@ export default function TabResumen({ caso, onIrASeccion, onVerTrazabilidad }) {
             <Pastilla tono="gray">{caso.llamadas.length} llamada(s)</Pastilla>
           </div>
           <p className="text-xs text-gray-400 mt-3">Último contacto efectivo: {uc ? `${hace(uc)} (${fmtFecha(uc.slice(0, 10))})` : "ninguno"}</p>
-        </Tarjeta>
-
-        <Tarjeta titulo="Últimos movimientos" acciones={<button onClick={onVerTrazabilidad} className="text-xs text-violet-600 hover:underline">Ver todo</button>} cuerpoClase="p-4">
-          <ol className="space-y-3">
-            {caso.eventos.slice(-5).reverse().map((e) => (
-              <li key={e.id} className="text-sm">
-                <p className="text-gray-800 leading-snug">{e.titulo}</p>
-                <p className="text-xs text-gray-400">{e.actor?.nombre} · {fmtFechaHora(e.ts)}</p>
-              </li>
-            ))}
-          </ol>
         </Tarjeta>
 
         {caso.reporteId && <p className="text-xs text-gray-400 px-1">Reporte de origen: <Link to="/feminicidio/reportes" className="text-violet-600 hover:underline">{caso.reporteId}</Link></p>}
