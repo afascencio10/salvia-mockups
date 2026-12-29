@@ -82,7 +82,7 @@ Lista de las solicitudes de la persona, la más reciente primero, con las column
 | Detalle del caso con trazabilidad | `/feminicidio/casos/:casoId` | `feminicidio/DetalleCasoFeminicidio.jsx` (+ `detalle/*`) |
 | Formulario de seguimiento (repetitivo) | `/feminicidio/casos/:casoId/seguimiento` · `…/seguimiento/:segId` | `feminicidio/FormSeguimientoFeminicidio.jsx` |
 
-El Detalle del caso tiene 5 tabs: **Resumen · Registro del caso (13 secciones, modo edición dentro de una llamada) · Seguimientos · Gestiones · Trazabilidad**.
+El Detalle del caso tiene 5 tabs: **Resumen · Registro del caso (13 secciones, modo edición dentro de una llamada) · Contactos (las llamadas en cards, de la más antigua a la más reciente, y los contactos programados a futuro) · Gestiones · Trazabilidad**.
 
 Flujo: **reporte → apertura (Agente Integral) → validación → asignación (Supervisión) → llamadas con la familia (registro del caso + seguimiento repetitivo, en paralelo desde la primera llamada)**. Solo hay **un** agente de familiares por caso.
 

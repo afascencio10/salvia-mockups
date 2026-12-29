@@ -232,7 +232,7 @@ export default function FormSeguimientoFeminicidio() {
   return (
     <div>
       <BarraPrototipo />
-      <Formulario key={segId || "actual"} caso={caso} segId={segId} volver={`/feminicidio/casos/${caso.id}?tab=seguimientos`} />
+      <Formulario key={segId || "actual"} caso={caso} segId={segId} volver={`/feminicidio/casos/${caso.id}?tab=contactos`} />
     </div>
   );
 }

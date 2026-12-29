@@ -32,7 +32,7 @@ npm run dev        # http://localhost:5173/feminicidio  (redirige a la tabla de 
   El estado es por navegador: no se sincroniza entre pestañas abiertas a la vez.
 - **Recorrido sugerido (≈5 min).** *Agente Integral* → «Reportar feminicidio» → «Reportes de feminicidio» → «Abrir caso» ·
   *Supervisión* → «Casos de feminicidio» → «Validar» → «Asignar» · *Agente de familiares* → «Mis casos» → «Iniciar llamada»
-  → en la misma llamada, secciones del registro (0.2 primero) y «Registrar seguimiento», en el orden que se quiera → «Finalizar llamada» → pestaña «Trazabilidad».
+  → en la misma llamada, secciones del registro (0.2 primero) y «Registrar seguimiento», en el orden que se quiera → «Finalizar llamada» → pestaña «Contactos» (ver las llamadas y programar el próximo contacto) → pestaña «Trazabilidad».
 
 ## El flujo en una mirada
 
@@ -116,14 +116,14 @@ llamada** (N-05), con «Ir al registro» y «Registrar seguimiento» para trabaj
 |---|---|
 | **Resumen** | Qué sigue según el estado, datos de la apertura, familia y contacto, avance por módulo y gestiones |
 | **Registro del caso** | Las **13 secciones** del registro lineal y acumulativo (N-04, N-05): lista por módulo con su estado (sin iniciar · preguardada · completa · bloqueada), modo lectura o **modo edición** por sección, historial de cada sección y **«Ver cambios»** (antes → después) |
-| **Seguimientos** | Próximo seguimiento sugerido, «Registrar seguimiento» y la tabla de seguimientos cerrados (barreras abiertas y medidas de emergencia en cada uno) |
+| **Contactos** | **Próximo contacto** y, debajo, una **card por cada llamada** con la familia, en vertical y de la **más antigua a la más reciente** (resultado, canal, duración, con quién, secciones editadas, resumen y el seguimiento que se hizo en ella). El agente asignado **programa contactos a futuro** («Programar contacto»: fecha, hora opcional, canal y para qué), los **reprograma** o los **cancela con motivo**; las cards de lo programado van al final, con su estado (en N días · hoy · vencido · cancelado). Una llamada efectiva cumple el contacto programado que ya tocaba. «Registrar seguimiento» sigue en la franja de la llamada en curso |
 | **Gestiones** | Estado más reciente de las barreras, las medidas de emergencia (cada una con su propio ciclo), la ruta de atención y la acción simbólica |
 | **Trazabilidad** | Todo lo que pasó con el caso, con quién y en qué llamada (ver abajo) |
 
-**Trazabilidad.** Tres vistas: *Línea de tiempo* (todo el caso, agrupado por día, con filtros por categoría —entrada,
-supervisión, llamadas, registro, seguimiento, gestiones, cierre y notas—, por llamada y por texto; las gestiones de un mismo
-seguimiento se agrupan en una fila), *Llamadas* (cada llamada con su resultado, duración, secciones editadas y resumen) y
-*Validación y asignaciones*. Cada evento enlaza a la sección o al seguimiento afectado. En la línea de tiempo se pueden
+**Trazabilidad.** Dos vistas: *Línea de tiempo* (todo el caso, agrupado por día, con filtros por categoría —entrada,
+supervisión, llamadas, contactos, registro, seguimiento, gestiones, cierre y notas—, por llamada y por texto; las gestiones de
+un mismo seguimiento se agrupan en una fila) y *Validación y asignaciones*. El detalle de cada llamada ya no está aquí: vive
+en la pestaña **Contactos**. Cada evento enlaza a la sección o al seguimiento afectado. En la línea de tiempo se pueden
 dejar **notas**, que quedan con el nombre de quien las escribe. Las ediciones de una sección guardan quién, cuándo, en qué
 llamada y los cambios campo a campo (N-04).
 
@@ -192,6 +192,7 @@ actualiza las gestiones y deja todo en la trazabilidad. Un seguimiento cerrado s
 | Los «datos mínimos iniciales» de la apertura y los seis criterios de validación | Deducción (la documentación no lista campos) |
 | El **registro del caso y el seguimiento avanzan en paralelo**: desde la primera llamada efectiva se puede registrar el seguimiento, sin consentimiento previo y sin registro completo, y las secciones del registro se diligencian en cualquier llamada, también mientras se hace seguimiento. Solo el consentimiento (0.2) condiciona las demás secciones | Decidido · N-08 (precedencias de A-01) |
 | Próximo seguimiento sugerido a **+15 días** (editable) | Deducción (la documentación no define la periodicidad) |
+| El agente **programa contactos a futuro** en la pestaña «Contactos»; el más cercano es el «próximo seguimiento» de las alertas y de «Mis casos». Si no hay ninguno, vale la fecha propuesta al cerrar el último seguimiento. Una llamada efectiva cumple el contacto vencido o de hoy más antiguo | Decidido · ajuste del prototipo |
 | Desde el tercer intento seguido sin contacto se sugiere avisar a la supervisión | Deducción (ver Q-05) |
 | Prioridad «alta» cuando se reporta riesgo inmediato; la supervisión puede cambiarla | Deducción |
 | Cobertura territorial y carga de trabajo como ayuda para asignar | Deducción (la cobertura de cada persona es inventada) |
@@ -249,7 +250,7 @@ src/
     ReportarFeminicidio.jsx  ReportesFeminicidio.jsx  AperturaCaso.jsx
     CasosFeminicidio.jsx     ModalesSupervision.jsx   MisCasosFeminicidio.jsx
     DetalleCasoFeminicidio.jsx  FormSeguimientoFeminicidio.jsx
-    detalle/   TabResumen · TabRegistro · TabSeguimientos · TabGestiones · TabTrazabilidad · ControlLlamada · Cambios
+    detalle/   TabResumen · TabRegistro · TabContactos · TabGestiones · TabTrazabilidad · ControlLlamada · Cambios
     campos/    CampoFormulario · BloqueRepetible · FormularioGrupos · LecturaCampos · utilCampos
     ui.jsx  estilos.js  rolesSidebar.js
   context/     FeminicidioContext.jsx · feminicidioCtx.js     (estado + persistencia en localStorage)

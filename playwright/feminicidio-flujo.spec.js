@@ -265,8 +265,9 @@ test.describe("Módulo de feminicidio · recorrido completo", () => {
     await captura(page, "10-registro-completo");
 
     /* 6 · Seguimiento recurrente dentro de la misma llamada */
-    await page.getByRole("tab", { name: /^Seguimientos/ }).click();
-    await page.getByRole("link", { name: "Registrar seguimiento" }).click();
+    await page.getByRole("tab", { name: /^Contactos/ }).click();
+    await expect(page.getByRole("heading", { name: "Llamada 1", exact: true })).toBeVisible(); // la llamada en curso ya es una card de la pestaña
+    await page.getByRole("link", { name: "Registrar seguimiento" }).click(); // el acceso vive en la franja de la llamada en curso
     await expect(page.getByText("Módulo 1 de 7")).toBeVisible();
     for (let modulo = 1; modulo <= 7; modulo++) {
       await expandirTodo(page);
@@ -278,7 +279,8 @@ test.describe("Módulo de feminicidio · recorrido completo", () => {
     const cierre = page.getByRole("dialog", { name: "Cerrar el seguimiento" });
     await expect(cierre).toBeVisible();
     await cierre.getByRole("button", { name: "Cerrar seguimiento" }).click();
-    await expect(page.getByRole("tab", { name: /^Seguimientos\s*1$/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^Contactos\s*1$/ })).toBeVisible(); // al volver del seguimiento se abre la pestaña Contactos
+    await expect(page.getByText("Seguimiento 1 · ver")).toBeVisible(); // la card de la llamada resume el seguimiento que se hizo en ella
     await captura(page, "12-seguimiento-cerrado");
 
     /* 7 · Finalizar la llamada y revisar la trazabilidad */
@@ -392,7 +394,7 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     }
     await page.getByRole("button", { name: "Guardar y cerrar seguimiento" }).click();
     await page.getByRole("dialog", { name: "Cerrar el seguimiento" }).getByRole("button", { name: "Cerrar seguimiento" }).click();
-    await expect(page.getByRole("tab", { name: /^Seguimientos\s*1$/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^Contactos\s*2$/ })).toBeVisible(); // el caso ya tenía un intento sin éxito; con esta llamada son 2 contactos
     await expect(avance).toContainText("1 realizado(s)");
     await expect(avance).toContainText("0/13 secciones");
     await captura(page, "30-seguimiento-sin-registro");
@@ -422,6 +424,73 @@ test.describe("Módulo de feminicidio · caminos alternos", () => {
     for (const texto of [/Seguimiento 1 registrado/, /Sección guardada: 0\.2/, /Sección guardada: 2\.1/, /Llamada \d+ finalizada/]) {
       await expect(page.getByText(texto).first()).toBeVisible();
     }
+    expect(errores).toEqual([]);
+  });
+
+  test("la pestaña Contactos lista las llamadas de la más antigua a la más reciente y permite programar contactos a futuro", async ({ page }) => {
+    const errores = vigilarErrores(page);
+    const enDias = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+    await page.goto(`${BASE}/casos`);
+    await actuarComo(page, "Agente de familiares", "Marcela Ospina");
+    await page.goto(`${BASE}/casos/${FEM(5)}`);
+    await page.getByRole("tab", { name: /^Contactos/ }).click();
+
+    // Cards en vertical, de la más antigua a la más reciente; lo programado a futuro queda al final.
+    const titulos = page.locator("[data-tipo] h3");
+    await expect(titulos).toHaveText(["Llamada 1", "Llamada 2", "Llamada 3", "Llamada 4", "Contacto programado"]);
+    await expect(page.getByText("Cumplió el contacto programado para el")).toBeVisible(); // la llamada 4 cumplió el contacto que se había programado
+    await expect(page.getByText(/Seguimiento 1 · ver/)).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0); // ya no es una tabla
+    await captura(page, "40-contactos");
+
+    // «Llamadas» ya no es una vista de la trazabilidad
+    await page.getByRole("tab", { name: /^Trazabilidad/ }).click();
+    const vistas = page.getByRole("group", { name: "Vista de la trazabilidad" });
+    await expect(vistas.getByRole("button", { name: /^Línea de tiempo/ })).toBeVisible();
+    await expect(vistas.getByRole("button", { name: /^Llamadas/ })).toHaveCount(0);
+
+    // Programar, reprogramar y cancelar un contacto
+    await page.getByRole("tab", { name: /^Contactos/ }).click();
+    await page.getByRole("button", { name: "Programar contacto", exact: true }).click();
+    const modal = page.getByRole("dialog", { name: "Programar un contacto" });
+    await expect(modal.getByRole("button", { name: "Programar contacto" })).toBeDisabled(); // sin fecha no se puede programar
+    await modal.getByLabel("Fecha").fill(enDias(9));
+    await modal.getByLabel("Hora (opcional)").fill("09:30");
+    await modal.getByLabel("Para qué es el contacto (opcional)").fill("Preguntar por la audiencia y completar la sección 2.3.");
+    await modal.getByRole("button", { name: "Programar contacto" }).click();
+    await expect(modal).toBeHidden();
+    await expect(titulos).toHaveText(["Llamada 1", "Llamada 2", "Llamada 3", "Llamada 4", "Contacto programado", "Contacto programado"]);
+    const nuevo = page.locator('[data-tipo="contacto"]').last();
+    await expect(nuevo).toContainText("Preguntar por la audiencia");
+    await expect(nuevo).toContainText("09:30");
+
+    await nuevo.getByRole("button", { name: "Reprogramar" }).click();
+    const reprogramar = page.getByRole("dialog", { name: "Reprogramar el contacto" });
+    await reprogramar.getByLabel("Fecha").fill(enDias(12));
+    await reprogramar.getByRole("button", { name: "Guardar el nuevo horario" }).click();
+    await expect(page.locator('[data-tipo="contacto"]').last()).toContainText("reprogramado 1 vez/veces");
+
+    await page.locator('[data-tipo="contacto"]').last().getByRole("button", { name: "Cancelar contacto" }).click();
+    const cancelar = page.getByRole("dialog", { name: "Cancelar el contacto" });
+    await expect(cancelar.getByRole("button", { name: "Cancelar contacto" })).toBeDisabled(); // el motivo es obligatorio
+    await cancelar.getByRole("textbox").fill("La familia pidió esperar a la audiencia.");
+    await cancelar.getByRole("button", { name: "Cancelar contacto" }).click();
+    const cancelado = page.locator('[data-tipo="contacto"][data-estado="cancelado"]');
+    await expect(cancelado).toHaveCount(1);
+    await expect(cancelado).toContainText("La familia pidió esperar a la audiencia.");
+    await captura(page, "41-contacto-cancelado");
+
+    // Los tres movimientos quedan en la trazabilidad
+    await page.getByRole("tab", { name: /^Trazabilidad/ }).click();
+    await expect(page.getByText(/Contacto programado para el/).first()).toBeVisible();
+    await expect(page.getByText(/Contacto reprogramado:/).first()).toBeVisible();
+    await expect(page.getByText(/cancelado$/).first()).toBeVisible();
+
+    // La supervisión ve los contactos pero no los programa; un contacto vencido se distingue
+    await actuarComo(page, "Supervisión");
+    await page.goto(`${BASE}/casos/${FEM(3)}?tab=contactos`);
+    await expect(page.getByRole("button", { name: "Programar contacto", exact: true })).toBeDisabled();
+    await expect(page.locator('[data-tipo="contacto"][data-estado="programado"]')).toContainText("Vencido hace 5 día(s)");
     expect(errores).toEqual([]);
   });
 

@@ -1,5 +1,5 @@
 // Detalle del caso de feminicidio (N-03): un solo lugar para ver y trabajar el caso.
-// Pestañas: Resumen · Registro del caso (13 secciones, modo edición) · Seguimientos · Gestiones · Trazabilidad.
+// Pestañas: Resumen · Registro del caso (13 secciones, modo edición) · Contactos · Gestiones · Trazabilidad.
 
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -15,7 +15,7 @@ import { ModalFinalizarLlamada, ModalIniciarLlamada, PanelLlamada } from "./deta
 import AvanceParalelo from "./detalle/AvanceParalelo.jsx";
 import TabResumen from "./detalle/TabResumen.jsx";
 import TabRegistro from "./detalle/TabRegistro.jsx";
-import TabSeguimientos from "./detalle/TabSeguimientos.jsx";
+import TabContactos from "./detalle/TabContactos.jsx";
 import TabGestiones from "./detalle/TabGestiones.jsx";
 import TabTrazabilidad from "./detalle/TabTrazabilidad.jsx";
 
@@ -37,7 +37,7 @@ export default function DetalleCasoFeminicidio() {
     );
   }
 
-  const tab = sp.get("tab") || "resumen";
+  const tab = (sp.get("tab") === "seguimientos" ? "contactos" : sp.get("tab")) || "resumen"; // «seguimientos» es el nombre anterior de la pestaña
   const secId = SECCIONES.some((s) => s.id === sp.get("sec")) ? sp.get("sec") : "m0_1";
   const irA = (t, extra = {}) => setSp({ tab: t, ...extra }, { replace: false });
   const irASeccion = (id) => irA("registro", { sec: id });
@@ -55,6 +55,8 @@ export default function DetalleCasoFeminicidio() {
   else if (!activo) motivoNoEdita = `El caso está ${NOMBRE_ESTADO_CERRADO[caso.estado] || "fuera de atención"}: no admite edición.`;
   else if (!caso.llamadaActiva) motivoNoEdita = "El modo edición está apagado: inicie una llamada con la familia para diligenciar el registro.";
   const motivoNoSigue = puedeSeguir ? "" : motivoNoEdita;
+  // Programar contactos a futuro no exige una llamada en curso: basta ser el agente asignado de un caso activo.
+  const motivoNoProgramar = puedeLlamar ? "" : !esAgente ? "Solo el agente de familiares asignado programa los contactos." : `El caso está ${NOMBRE_ESTADO_CERRADO[caso.estado] || "fuera de atención"}: no admite nuevos contactos.`;
 
   const siguienteSeccion = () => (SECCIONES.find((s) => estadoSeccion(caso, s.id) !== "completa" && !seccionBloqueada(caso, s)) || SECCIONES[0]).id;
 
@@ -65,7 +67,7 @@ export default function DetalleCasoFeminicidio() {
   const pestanas = [
     { id: "resumen", texto: "Resumen" },
     { id: "registro", texto: "Registro del caso", n: `${progreso.completas}/${progreso.total}` },
-    { id: "seguimientos", texto: "Seguimientos", n: caso.seguimientos.filter((s) => s.estado === "cerrado").length },
+    { id: "contactos", texto: "Contactos", n: caso.llamadas.length },
     { id: "gestiones", texto: "Gestiones" },
     { id: "trazabilidad", texto: "Trazabilidad", n: caso.eventos.length },
   ];
@@ -112,7 +114,7 @@ export default function DetalleCasoFeminicidio() {
             </div>
           </div>
         </div>
-        {caso.asignacion && <AvanceParalelo caso={caso} onIrARegistro={() => irASeccion(siguienteSeccion())} onIrASeguimientos={() => irA("seguimientos")} />}
+        {caso.asignacion && <AvanceParalelo caso={caso} onIrARegistro={() => irASeccion(siguienteSeccion())} onIrAContactos={() => irA("contactos")} />}
       </div>
 
       {puedeLlamar && <div className="mb-4"><PanelLlamada caso={caso} onIniciar={() => setModal("iniciar")} onFinalizar={() => setModal("finalizar")} onIrARegistro={() => irASeccion(siguienteSeccion())} puedeSeguir={puedeSeguir} motivoNoSigue={motivoNoSigue} /></div>}
@@ -130,7 +132,7 @@ export default function DetalleCasoFeminicidio() {
       <div role="tabpanel">
         {tab === "resumen" && <TabResumen caso={caso} onIrASeccion={irASeccion} />}
         {tab === "registro" && <TabRegistro caso={caso} secId={secId} onSeleccionar={irASeccion} puedeEditar={puedeEditar} motivoNoEdita={motivoNoEdita} />}
-        {tab === "seguimientos" && <TabSeguimientos caso={caso} puedeSeguir={puedeSeguir} motivoNoSigue={motivoNoSigue} llamadaActiva={!!caso.llamadaActiva} />}
+        {tab === "contactos" && <TabContactos caso={caso} onIrASeccion={irASeccion} puedeProgramar={puedeLlamar} motivoNoProgramar={motivoNoProgramar} />}
         {tab === "gestiones" && <TabGestiones caso={caso} onVerTrazabilidad={() => irA("trazabilidad")} />}
         {tab === "trazabilidad" && <TabTrazabilidad caso={caso} onIrASeccion={irASeccion} puedeNota />}
       </div>
@@ -139,7 +141,7 @@ export default function DetalleCasoFeminicidio() {
       {modal === "asignar" && <ModalAsignarCaso casos={[caso]} onCerrar={() => setModal(null)} />}
       {modal === "reasignar" && <ModalReasignarCaso caso={caso} onCerrar={() => setModal(null)} />}
       {modal === "reabrir" && <ModalReabrirCaso caso={caso} onCerrar={() => setModal(null)} />}
-      {modal === "iniciar" && <ModalIniciarLlamada caso={caso} onCerrar={() => setModal(null)} onIniciada={() => (registroCompleto(caso) ? irA("seguimientos") : irASeccion(siguienteSeccion()))} />}
+      {modal === "iniciar" && <ModalIniciarLlamada caso={caso} onCerrar={() => setModal(null)} onIniciada={() => (registroCompleto(caso) ? irA("contactos") : irASeccion(siguienteSeccion()))} />}
       {modal === "finalizar" && <ModalFinalizarLlamada caso={caso} onCerrar={() => setModal(null)} />}
     </div>
   );

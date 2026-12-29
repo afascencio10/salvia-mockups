@@ -460,8 +460,23 @@ export function ultimoSeguimientoCerrado(caso) {
   return cerrados[cerrados.length - 1] || null;
 }
 
+/** Contactos programados a futuro (pestaña «Contactos»): fecha y hora de la llamada que el agente se propone hacer. */
+const claveContacto = (c) => `${c.fecha}T${c.hora || "00:00"}`;
+export const porFechaContacto = (a, b) => claveContacto(a).localeCompare(claveContacto(b));
+
+export function fmtContacto(c) {
+  return `${fmtFecha(c.fecha)}${c.hora ? ` ${c.hora}` : ""}`;
+}
+
+/** Contactos que siguen por hacer, del más cercano al más lejano. Un caso cerrado ya no los espera. */
+export function contactosPendientes(caso) {
+  if (!ESTADOS_ACTIVOS.includes(caso.estado)) return [];
+  return (caso.contactos || []).filter((c) => c.estado === "programado").sort(porFechaContacto);
+}
+
+/** Fecha del próximo contacto: el programado más cercano o, si no hay, la que se propuso al cerrar el último seguimiento. */
 export function proximoSeguimiento(caso) {
-  return ultimoSeguimientoCerrado(caso)?.valores?.s6_proximo || null;
+  return contactosPendientes(caso)[0]?.fecha || ultimoSeguimientoCerrado(caso)?.valores?.s6_proximo || null;
 }
 
 export function ultimoContacto(caso) {

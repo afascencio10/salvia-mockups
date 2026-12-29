@@ -4,12 +4,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useFem } from "../../../context/feminicidioCtx.js";
-import { RESULTADOS_LLAMADA } from "../../../data/feminicidio/store.js";
+import { CANALES_CONTACTO as CANALES, RESULTADOS_LLAMADA } from "../../../data/feminicidio/store.js";
 import { ahoraISO, fmtFechaHora, intentosFallidosSeguidos, seccionPorId } from "../../../data/feminicidio/logica.js";
 import { Modal, Aviso, Pastilla } from "../ui.jsx";
 import { btnPrimario, btnSecundario, inputBase } from "../estilos.js";
-
-const CANALES = ["Llamada telefónica", "WhatsApp (llamada)", "Videollamada"];
 
 function Cronometro({ inicio }) {
   const [ahora, setAhora] = useState(() => new Date(ahoraISO()).getTime());

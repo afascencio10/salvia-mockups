@@ -8,7 +8,7 @@ import {
 
 const textoDias = (d) => (d < 0 ? `vencido hace ${-d} día(s)` : d === 0 ? "hoy" : `en ${d} día(s)`);
 
-export default function AvanceParalelo({ caso, onIrARegistro, onIrASeguimientos }) {
+export default function AvanceParalelo({ caso, onIrARegistro, onIrAContactos }) {
   const hoy = hoyISO();
   const p = progresoRegistro(caso);
   const siguiente = SECCIONES.find((s) => estadoSeccion(caso, s.id) !== "completa" && !seccionBloqueada(caso, s));
@@ -48,7 +48,7 @@ export default function AvanceParalelo({ caso, onIrARegistro, onIrASeguimientos 
           <span className="block mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden"><span className={`block h-full ${p.completas === p.total ? "bg-emerald-500" : "bg-violet-500"}`} style={{ width: `${p.pct}%` }} /></span>
           <span className="block text-xs text-gray-500 mt-2">{notaRegistro}</span>
         </button>
-        <button type="button" onClick={onIrASeguimientos} className={caja}>
+        <button type="button" onClick={onIrAContactos} className={caja}>
           <span className="flex items-baseline justify-between">
             <span className="text-xs font-semibold text-gray-700">Seguimiento</span>
             <span className="text-sm font-semibold text-gray-900 tabular-nums">{hechos} realizado(s){borradores ? ` · ${borradores} en borrador` : ""}</span>

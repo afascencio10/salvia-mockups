@@ -174,7 +174,7 @@ export default function MisCasosFeminicidio() {
                       <div key={c.id} className="flex items-center gap-4 px-4 py-3">
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-gray-900 truncate">{c.id} · {nombreVictima(c)}</p>
-                          <p className="text-xs text-gray-500">{c.estado === "asignado" ? "Pendiente del primer contacto" : `Registro del caso ${p.completas}/${p.total} · ${c.seguimientos.filter((s) => s.estado === "cerrado").length} seguimiento(s) hecho(s)`}</p>
+                          <p className="text-xs text-gray-500">{c.estado === "asignado" ? `Pendiente del primer contacto${proximoSeguimiento(c) ? ` · programado para el ${fmtFecha(proximoSeguimiento(c))}` : ""}` : `Registro del caso ${p.completas}/${p.total} · ${c.seguimientos.filter((s) => s.estado === "cerrado").length} seguimiento(s) hecho(s)`}</p>
                         </div>
                         <BadgePrioridad prioridad={c.prioridad} />
                         <Link to={`/feminicidio/casos/${c.id}`} className={btnSecundario}>Abrir</Link>
@@ -186,7 +186,7 @@ export default function MisCasosFeminicidio() {
             </section>
             <section>
               <h2 className="text-sm font-semibold text-gray-900 mb-1">Próximos seguimientos</h2>
-              <p className="text-xs text-gray-500 mb-3">La fecha la propone el agente al cerrar cada seguimiento (la documentación no fija la periodicidad).</p>
+              <p className="text-xs text-gray-500 mb-3">Es la fecha del contacto que el agente programa en la pestaña «Contactos» del caso o, si no hay ninguno, la que propuso al cerrar el último seguimiento (la documentación no fija la periodicidad).</p>
               {agenda.length === 0 ? <p className="text-sm text-gray-400">No hay seguimientos programados.</p> : (
                 <div className="divide-y divide-gray-100 border border-gray-200 rounded-xl">
                   {agenda.map((c) => {

@@ -1,10 +1,9 @@
-// Trazabilidad del caso: todo lo que va pasando, quién lo hizo y cuándo. Tres vistas:
-// línea de tiempo (cada evento con su antes → después), llamadas, y validación y asignaciones.
+// Trazabilidad del caso: todo lo que va pasando, quién lo hizo y cuándo. Dos vistas: la línea de tiempo
+// (cada evento con su antes → después) y la validación y asignaciones. Las llamadas viven en la pestaña «Contactos».
 
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useFem } from "../../../context/feminicidioCtx.js";
-import { RESULTADOS_LLAMADA } from "../../../data/feminicidio/store.js";
 import { fmtFecha, fmtFechaHora, hoyISO, seccionPorId, diasEntre } from "../../../data/feminicidio/logica.js";
 import Cambios from "./Cambios.jsx";
 import { Pastilla } from "../ui.jsx";
@@ -14,6 +13,7 @@ const CATEGORIAS = {
   entrada: { etiqueta: "Entrada", icono: "📥", color: "bg-sky-100 text-sky-700" },
   supervision: { etiqueta: "Supervisión", icono: "🛡️", color: "bg-indigo-100 text-indigo-700" },
   llamada: { etiqueta: "Llamadas", icono: "📞", color: "bg-emerald-100 text-emerald-700" },
+  contacto: { etiqueta: "Contactos", icono: "📅", color: "bg-sky-100 text-sky-700" },
   registro: { etiqueta: "Registro", icono: "📝", color: "bg-violet-100 text-violet-700" },
   seguimiento: { etiqueta: "Seguimiento", icono: "🔁", color: "bg-amber-100 text-amber-700" },
   gestion: { etiqueta: "Gestiones", icono: "🧭", color: "bg-teal-100 text-teal-700" },
@@ -29,12 +29,6 @@ function tituloDia(iso) {
   if (d === 1) return "Ayer";
   return fmtFecha(iso.slice(0, 10));
 }
-
-const duracion = (l) => {
-  if (!l.fin) return "en curso";
-  const m = Math.max(1, Math.round((new Date(l.fin) - new Date(l.inicio)) / 60000));
-  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
-};
 
 /** Junta los eventos de gestión consecutivos de un mismo seguimiento (un cierre puede generar muchos). */
 function agruparGestiones(items) {
@@ -180,38 +174,6 @@ function Linea({ caso, onIrASeccion, puedeNota }) {
   );
 }
 
-function Llamadas({ caso, onIrASeccion }) {
-  if (!caso.llamadas.length) return <p className="py-10 text-center text-sm text-gray-400">Todavía no hay llamadas registradas.</p>;
-  return (
-    <div className="overflow-x-auto border border-gray-200 rounded-xl">
-      <table className="w-full text-sm">
-        <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-400">
-          <tr>{["Llamada", "Fecha y hora", "Duración", "Resultado", "Con quién", "Secciones editadas", "Seguimiento"].map((h) => <th key={h} className="text-left font-semibold px-4 py-2.5">{h}</th>)}</tr>
-        </thead>
-        <tbody className="divide-y divide-gray-100">
-          {caso.llamadas.slice().reverse().map((l) => {
-            const seg = l.seguimientoId ? caso.seguimientos.find((s) => s.id === l.seguimientoId) : null;
-            const r = RESULTADOS_LLAMADA[l.resultado];
-            return (
-              <tr key={l.id} className="align-top">
-                <td className="px-4 py-3 font-medium text-gray-900">{l.n}<span className="block text-[11px] font-normal text-gray-400">{l.canal}</span></td>
-                <td className="px-4 py-3 text-gray-700">{fmtFechaHora(l.inicio)}<span className="block text-[11px] text-gray-400">{l.agenteNombre}</span></td>
-                <td className="px-4 py-3 text-gray-700">{r.exito ? duracion(l) : "—"}</td>
-                <td className="px-4 py-3"><Pastilla tono={r.exito ? "emerald" : "rose"}>{r.etiqueta}</Pastilla></td>
-                <td className="px-4 py-3 text-gray-700">{l.interlocutor || "—"}</td>
-                <td className="px-4 py-3">
-                  {l.seccionesEditadas.length ? <div className="flex flex-wrap gap-1">{l.seccionesEditadas.map((id) => <button key={id} onClick={() => onIrASeccion(id)} className="text-xs bg-violet-50 text-violet-700 border border-violet-100 rounded px-1.5 py-0.5 hover:bg-violet-100" title={seccionPorId(id).titulo}>{seccionPorId(id).codigo}</button>)}</div> : <span className="text-gray-300">—</span>}
-                </td>
-                <td className="px-4 py-3">{seg ? <Link to={`/feminicidio/casos/${caso.id}/seguimiento/${seg.id}`} className="text-violet-600 hover:underline">Seguimiento {seg.n}{seg.estado === "borrador" ? " (borrador)" : ""}</Link> : <span className="text-gray-300">—</span>}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function Asignaciones({ caso }) {
   const historial = caso.validacion.historial;
   return (
@@ -258,10 +220,9 @@ export default function TabTrazabilidad({ caso, onIrASeccion, puedeNota }) {
   return (
     <div>
       <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden mb-5" role="group" aria-label="Vista de la trazabilidad">
-        {v("linea", "Línea de tiempo", caso.eventos.length)}{v("llamadas", "Llamadas", caso.llamadas.length)}{v("asignaciones", "Validación y asignaciones")}
+        {v("linea", "Línea de tiempo", caso.eventos.length)}{v("asignaciones", "Validación y asignaciones")}
       </div>
       {vista === "linea" && <Linea caso={caso} onIrASeccion={onIrASeccion} puedeNota={puedeNota} />}
-      {vista === "llamadas" && <Llamadas caso={caso} onIrASeccion={onIrASeccion} />}
       {vista === "asignaciones" && <Asignaciones caso={caso} />}
     </div>
   );

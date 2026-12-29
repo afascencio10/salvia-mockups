@@ -5,7 +5,7 @@
 import {
   SECCIONES, seccionPorId, camposDeSeccion, depurarValores, diffCampos, diffBloque, progresoRegistro,
   registroCompleto, consolidarGestiones, fmtFecha, esVacio, formatearValor, camposModulo, MODULOS_SEG,
-  ESTADOS_ACTIVOS, seccionBloqueada,
+  ESTADOS_ACTIVOS, seccionBloqueada, contactosPendientes, fmtContacto,
 } from "./logica.js";
 import { CAMPOS_APERTURA } from "./entradaSchema.js";
 
@@ -17,12 +17,16 @@ export function migrarEstado(e) {
     for (const c of e.casos) if (c.estado === "en_registro" || c.estado === "en_seguimiento") c.estado = "en_atencion";
     e.version = 2;
   }
+  // Los contactos programados llegaron después: lo guardado antes de que existieran se completa con una lista vacía.
+  if (e && Array.isArray(e.casos)) for (const c of e.casos) if (!Array.isArray(c.contactos)) c.contactos = [];
   return e;
 }
 
 const pad = (n, l = 4) => String(n).padStart(l, "0");
 const clonar = (x) => JSON.parse(JSON.stringify(x));
 export const uid = (p = "id") => `${p}-${Math.random().toString(36).slice(2, 8)}`;
+
+export const CANALES_CONTACTO = ["Llamada telefónica", "WhatsApp (llamada)", "Videollamada"];
 
 export const RESULTADOS_LLAMADA = {
   efectiva: { etiqueta: "Contacto establecido", exito: true },
@@ -85,6 +89,7 @@ function casoNuevo({ id, reporte, valores, persona, ts }) {
     llamadas: [],
     registro: { valores: pre.valores, bloques: pre.bloques, secciones: {} },
     seguimientos: [],
+    contactos: [],
     gestiones: { ruta: {}, accionSimbolica: {}, hayBarreras: null, hayME: null, barreras: [], me: [] },
     cierre: null,
     eventos: [],
@@ -255,10 +260,13 @@ export function aplicar(estadoPrevio, accion) {
         caso.llamadaActiva = llamada.id;
         const primera = caso.llamadas.filter((l) => l.resultado === "efectiva").length === 1;
         if (primera && caso.estado === "asignado") caso.estado = "en_atencion";
+        // Una llamada efectiva cumple el contacto programado más antiguo que ya tocaba (de hoy o vencido).
+        const cumplido = contactosPendientes(caso).find((c) => c.fecha <= ts.slice(0, 10));
+        if (cumplido) { cumplido.estado = "realizado"; cumplido.llamadaId = llamada.id; cumplido.cerradoEn = ts; }
         agregarEvento(caso, {
           tipo: primera ? "primer_contacto" : "llamada_iniciada", categoria: "llamada", actor: actorDe(persona), llamadaId: llamada.id,
           titulo: primera ? "Primer contacto: el agente toma el caso" : `Llamada ${n} iniciada`,
-          detalle: `${accion.canal}${accion.interlocutor ? ` con ${accion.interlocutor}` : ""}. Modo edición activado: registro y seguimiento disponibles.`,
+          detalle: `${accion.canal}${accion.interlocutor ? ` con ${accion.interlocutor}` : ""}. Modo edición activado: registro y seguimiento disponibles.${cumplido ? ` Cumple el contacto programado para el ${fmtContacto(cumplido)}.` : ""}`,
         }, ts);
       } else {
         const fallos = caso.llamadas.filter((l) => l.resultado !== "efectiva").length;
@@ -286,6 +294,48 @@ export function aplicar(estadoPrevio, accion) {
         tipo: "llamada_finalizada", categoria: "llamada", actor: actorDe(persona), llamadaId: l.id,
         titulo: `Llamada ${l.n} finalizada · ${mins} min`,
         detalle: partes.join(". ") || "Sin cambios en el registro.",
+      }, ts);
+      return estado;
+    }
+
+    /* ---- Contactos a futuro: la agenda de llamadas del agente asignado ---- */
+    case "programarContacto": {
+      const caso = buscar(estado, accion.casoId);
+      if (!caso || !ESTADOS_ACTIVOS.includes(caso.estado) || !accion.fecha) return estadoPrevio;
+      caso.contactos = caso.contactos || [];
+      const c = {
+        id: `${caso.id}-C${pad(caso.contactos.length + 1, 2)}`, fecha: accion.fecha, hora: accion.hora || "",
+        canal: accion.canal || CANALES_CONTACTO[0], motivo: (accion.motivo || "").trim(), estado: "programado",
+        creadoPor: actorDe(persona), creadoEn: ts, llamadaId: null, cerradoEn: null, motivoCancelacion: "", reprogramaciones: [],
+      };
+      caso.contactos.push(c);
+      agregarEvento(caso, {
+        tipo: "contacto_programado", categoria: "contacto", actor: actorDe(persona), llamadaId: caso.llamadaActiva || undefined, ref: { tipo: "contacto", id: c.id },
+        titulo: `Contacto programado para el ${fmtContacto(c)}`, detalle: [c.canal, c.motivo].filter(Boolean).join(". "),
+      }, ts);
+      return estado;
+    }
+    case "reprogramarContacto": {
+      const caso = buscar(estado, accion.casoId);
+      const c = caso?.contactos?.find((x) => x.id === accion.contactoId);
+      if (!c || c.estado !== "programado" || !ESTADOS_ACTIVOS.includes(caso.estado) || !accion.fecha) return estadoPrevio;
+      const antes = fmtContacto(c);
+      c.reprogramaciones.push({ fecha: c.fecha, hora: c.hora, ts, por: actorDe(persona) });
+      c.fecha = accion.fecha; c.hora = accion.hora || ""; c.canal = accion.canal || c.canal; c.motivo = (accion.motivo ?? c.motivo).trim();
+      agregarEvento(caso, {
+        tipo: "contacto_reprogramado", categoria: "contacto", actor: actorDe(persona), llamadaId: caso.llamadaActiva || undefined, ref: { tipo: "contacto", id: c.id },
+        titulo: `Contacto reprogramado: ${antes} → ${fmtContacto(c)}`, detalle: [c.canal, c.motivo].filter(Boolean).join(". "),
+      }, ts);
+      return estado;
+    }
+    case "cancelarContacto": {
+      const caso = buscar(estado, accion.casoId);
+      const c = caso?.contactos?.find((x) => x.id === accion.contactoId);
+      if (!c || c.estado !== "programado") return estadoPrevio;
+      c.estado = "cancelado"; c.cerradoEn = ts; c.motivoCancelacion = (accion.motivo || "").trim();
+      agregarEvento(caso, {
+        tipo: "contacto_cancelado", categoria: "contacto", actor: actorDe(persona), llamadaId: caso.llamadaActiva || undefined, ref: { tipo: "contacto", id: c.id },
+        titulo: `Contacto del ${fmtContacto(c)} cancelado`, detalle: c.motivoCancelacion,
       }, ts);
       return estado;
     }

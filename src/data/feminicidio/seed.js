@@ -196,6 +196,8 @@ function abrir(estado, clave, { ai = AI } = {}) {
 const validar = (e, id, dsAtras, hora = "10:10", comentario = "") => paso(e, { tipo: "validarCaso", casoId: id, persona: SV, ts: T(dsAtras, hora), comentario });
 const asignar = (e, id, agente, dsAtras, hora = "10:25", comentario = "") => paso(e, { tipo: "asignarCaso", casoIds: [id], agente, persona: SV, ts: T(dsAtras, hora), comentario });
 const llamar = (e, id, persona, dsAtras, hora, extra = {}) => paso(e, { tipo: "iniciarLlamada", casoId: id, persona, ts: T(dsAtras, hora), canal: "Llamada telefónica", interlocutor: "", resultado: "efectiva", ...extra });
+const programar = (e, id, persona, dsAtras, hora, datos) => paso(e, { tipo: "programarContacto", casoId: id, persona, ts: T(dsAtras, hora), canal: "Llamada telefónica", ...datos });
+const cancelarContacto = (e, id, persona, dsAtras, hora, contactoId, motivo) => paso(e, { tipo: "cancelarContacto", casoId: id, persona, ts: T(dsAtras, hora), contactoId, motivo });
 const colgar = (e, id, persona, dsAtras, hora, resumen = "") => paso(e, { tipo: "finalizarLlamada", casoId: id, persona, ts: T(dsAtras, hora), resumen });
 
 /* ───────────────────────── Seguimientos ───────────────────────── */
@@ -430,7 +432,9 @@ export function crearDatosEjemplo() {
   e = guardar(e, B, AF2, "m2_2", T(30, "10:20"), { over: { m2_2_relacion_presunto_feminicida_victima: "Expareja", m2_2_identificado: "Sí", m2_2_nombre_completo_identificado: "Presunto agresor identificado", m2_2_cuantas_personas_estan_involucradas: "1" } });
   e = guardar(e, B, AF2, "m2_3", T(30, "10:30"), { over: { m2_3_nunc: "No", m2_3_representante: "No" } });
   e = guardar(e, B, AF2, "m3", T(30, "10:45"), { over: { m3_total: 1 }, items: [{ m3_nombre: "Isabella Mosquera", m3_tipo_documento_identificacion: "Registro Civil de Nacimiento", m3_numero_documento: "1118456789", m3_identidad_genero: "Mujer", m3_fecha_nacimiento: "2020-03-14", m3_grupo_etnico: "Afrocolombiana/Negra/Palenquera/Raizal", m3_quien_asume_cuidado: "Abuela", m3_tramite_custodia: "No", m3_quien_cuenta_custodia: "Abuela", m3_discapacidad: "No", m3_regimen: "Subsidiado", m3_eps_afiliacion: "Emssanar", m3_nivel_educativo_escolaridad: "Preescolar", m3_pension: "No aplica", m3_relacion_presunto_feminicida: "Padre" }] });
+  e = programar(e, B, AF2, 30, "10:58", { fecha: D(26), hora: "09:00", motivo: "Preguntar si ya hay noticia criminal y cómo está la niña." });
   e = colgar(e, B, AF2, 30, "11:00");
+  e = cancelarContacto(e, B, AF2, 27, "08:30", `${B}-C01`, "La familia pidió que se llamara más adelante, cuando pasara el trámite del funeral.");
   e = llamar(e, B, AF2, 24, "14:00", { interlocutor: "Luz Dary Ibarra" });
   e = guardar(e, B, AF2, "m4_1", T(24, "14:10"), { over: { m4_1_traslado: "No", m4_1_necesidades: ["Alimentación", "Apoyo jurídico"], m4_1_actos_funerarios: "Sí", m4_1_estaria_interesada_gestione_representacion: "Sí" } });
   e = guardar(e, B, AF2, "m4_1_1", T(24, "14:15"), { over: { m4_1_1_disposicion: "No" } });
@@ -445,6 +449,7 @@ export function crearDatosEjemplo() {
       s6_actuaciones: ["Contacto con la familia", "Gestión administrativa"], s6_observaciones: "Se inició la gestión de representación de víctimas.", s6_proximo: D(5), s6_profesional: "Julián Cárdenas · Profesional jurídico", s7_concluye: "No",
     },
   });
+  e = programar(e, B, AF2, 24, "15:05", { fecha: D(5), hora: "10:00", motivo: "Confirmar si se logró la representación de víctimas y revisar la medida de alimentación." });
   e = colgar(e, B, AF2, 24, "15:10", "Registro inicial completo.");
 
   /* J · cerrado sin consentimiento */
@@ -469,6 +474,7 @@ export function crearDatosEjemplo() {
   e = guardar(e, C, AF3, "m0_2", T(17, "09:35"), { over: { m0_2_leyo_consentimiento: "Sí", m0_2_autoriza: "Sí", m0_2_vocero: "Sí", m0_2_vocero_unico: "No" } });
   e = guardar(e, C, AF3, "m1_1", T(17, "09:50"), { items: [{ m1_1_nombres: "Karen Tatiana Cuéllar", m1_1_telefono: "3125550129", m1_1_parentesco: "Hija", m1_1_tipo_documento_identificacion: "Cédula de Ciudadanía", m1_1_departamento: "Huila", m1_1_municipio: "Neiva", m1_1_medio_preferido_contacto_distancia: "Llamada telefónica" }] });
   e = guardar(e, C, AF3, "m1_2", T(17, "10:05"), { over: { m1_2_nombres: "Rosa Elena Cuéllar Muñoz", m1_2_fecha_nacimiento: "1968-10-05", m1_2_fecha_hecho: D(25), m1_2_identidad_genero: "Mujer", m1_2_nacionalidad: "Colombiana", m1_2_conformacion_familiar: ["Nuclear"], m1_2_principal_proveedora_economica: "Aportaba parcialmente" } });
+  e = programar(e, C, AF3, 17, "10:15", { fecha: D(10), hora: "15:00", motivo: "Retomar el registro (sección 2) y preguntar si la Fiscalía ya abrió la investigación." });
   e = colgar(e, C, AF3, 17, "10:20");
   e = llamar(e, C, AF3, 10, "15:00", { interlocutor: "Karen Tatiana Cuéllar" });
   e = guardar(e, C, AF3, "m2_1", T(10, "15:10"), { over: { m2_1_descripcion: "Fue asesinada en su vivienda en Neiva. La familia señala a su pareja como responsable. Hay temor porque conoce el domicilio.", m2_1_hijos_presenciaron: "No", m2_1_otros_presenciaron: "No", m2_1_departamento: "Huila", m2_1_municipio: "Neiva", m2_1_denuncia_previa: "No" } });
@@ -483,6 +489,7 @@ export function crearDatosEjemplo() {
       s6_proximo: D(-5), s6_profesional: "Julián Cárdenas · Profesional jurídico", s7_concluye: "No",
     },
   });
+  e = programar(e, C, AF3, 10, "15:38", { fecha: D(-5), hora: "10:00", motivo: "Completar los datos del presunto feminicida (2.2) y hacer el segundo seguimiento." });
   e = colgar(e, C, AF3, 10, "15:40", "Quedó pendiente completar los datos del presunto feminicida.");
 
   /* I · devuelto al Agente Integral */
