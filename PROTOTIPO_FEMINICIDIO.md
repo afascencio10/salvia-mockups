@@ -11,9 +11,8 @@ Todo con datos ficticios y sin servidor: el estado vive en el navegador.
 >
 > **Documentos del módulo.** Esta guía (estructura del prototipo), [`PANTALLAS.md`](PANTALLAS.md) (pantallas y rutas),
 > [`ACCESOS_POR_ROL.md`](ACCESOS_POR_ROL.md) (qué ve cada rol), las
-> [notas del producto](DocsMD/feminicidio/notas-del-producto.md) (decisiones, análisis y preguntas abiertas), las
-> [historias simuladas](DocsMD/feminicidio/historias-simuladas.md) (seis recorridos con capturas) y el
-> [diseño de la base de datos](DocsMD/feminicidio/base-de-datos/README.md) (las tablas para construir el módulo con servidor).
+> [notas del producto](DocsMD/feminicidio/notas-del-producto.md) (decisiones, análisis y preguntas abiertas) y las
+> [historias simuladas](DocsMD/feminicidio/historias-simuladas.md) (seis recorridos con capturas).
 
 ## Cómo probarlo
 
