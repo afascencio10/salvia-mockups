@@ -15,30 +15,32 @@ producto y se van agregando aquí. Cuando haya varias decididas, de este registr
 
 | Código | Decisión | Estado |
 |---|---|---|
-| [BD-01](#bd-01--los-reportes-de-feminicidio-van-en-la-misma-tabla-de-reportes) | Los reportes de feminicidio van en la misma tabla de reportes de la plataforma | Decidida · **por aclarar** con BD-02 |
-| [BD-02](#bd-02--tablas-que-se-usan) | Tablas que se usan: `feminicide_report`, `feminicide_case`, `feminicide_scheduled_contact` | Decidida |
-| [BD-03](#bd-03--tablas-que-no-se-usan) | Tablas que no se usan: validación, asignación, secciones, cambios de sección, eventos y llamadas | Decidida |
-| [Pendientes](#tablas-aún-sin-decidir) | Seguimientos, barreras, medidas de emergencia y acción simbólica | Sin decidir |
+| [BD-01](#bd-01--los-reportes-de-feminicidio-van-en-la-misma-tabla-de-reportes) | Los reportes de feminicidio van en la misma tabla de reportes de la plataforma (no en `feminicide_report`) | Decidida · **confirmar** lectura |
+| [BD-02](#bd-02--tablas-que-se-usan) | Tablas que se usan: 5 propias del módulo y 2 compartidas (`case_task` y la de eventos del caso) | Decidida |
+| [BD-03](#bd-03--tablas-que-no-se-usan) | Tablas que no se usan: validación, asignación, secciones, cambios de sección, eventos, llamadas y acción simbólica | Decidida |
 
-### Mapa de las tablas existentes del módulo
+### Mapa de las tablas
 
-Son las 13 tablas con «feminicide» en el nombre, todas en el esquema `salvia`.
+Las 13 tablas con «feminicide» en el nombre están en el esquema `salvia`. Las dos compartidas también.
 
 | Tabla | Estado |
 |---|---|
-| `feminicide_report` | **Se usa** (BD-02) |
+| Tabla general de reportes (por identificar) | **Se usa** para los reportes (BD-01) |
 | `feminicide_case` | **Se usa** (BD-02) |
 | `feminicide_scheduled_contact` | **Se usa** (BD-02) |
+| `feminicide_follow_up` | **Se usa** (BD-02) |
+| `feminicide_barrier` | **Se usa** (BD-02) |
+| `feminicide_emergency_measure` | **Se usa** (BD-02) |
+| `case_task` (compartida) | **Se usa** (BD-02) |
+| `case_timeline_event` (compartida, por confirmar que es esta) | **Se usa** (BD-02) |
+| `feminicide_report` | No se usa (BD-01, por confirmar) |
 | `feminicide_case_validation` | No se usa (BD-03) |
 | `feminicide_case_assignment` | No se usa (BD-03) |
 | `feminicide_case_section` | No se usa (BD-03) |
 | `feminicide_section_change` | No se usa (BD-03) |
 | `feminicide_case_event` | No se usa (BD-03) |
 | `feminicide_call` | No se usa (BD-03) |
-| `feminicide_follow_up` | Sin decidir |
-| `feminicide_barrier` | Sin decidir |
-| `feminicide_emergency_measure` | Sin decidir |
-| `feminicide_symbolic_action` | Sin decidir |
+| `feminicide_symbolic_action` | No se usa (BD-03) |
 
 ---
 
@@ -50,15 +52,15 @@ tabla de reportes aparte** para feminicidio.
 
 **Qué cubre.** Solo el **reporte** (el aviso de un posible caso, N-02).
 
-> **Por aclarar con BD-02.** BD-02 elige `feminicide_report` como tabla de reportes, y esa tabla es solo de feminicidio.
-> Hay que confirmar cuál de estas dos lecturas vale: (a) `feminicide_report` **es** la tabla de reportes que se usará, o
-> (b) los reportes de feminicidio van en la tabla general de reportes y `feminicide_report` se retira o se migra.
+> **Por confirmar.** Primero se eligió `feminicide_report` y después se pidió «hacer lo que dije antes en cuanto a dónde
+> guardar los reportes». Se entiende que **vale esta decisión (tabla general)** y que `feminicide_report`, que es solo de
+> feminicidio, **no se usa**. Falta confirmarlo, y decidir qué pasa con las filas que esa tabla ya tiene.
 
 ### Lo que se desprende de la decisión (por confirmar)
 
 1. **Un solo lugar para todos los reportes.** La bandeja «Reportes de feminicidio» sería una vista filtrada de la tabla de reportes.
 2. **Hay que poder distinguir el tipo de reporte** (feminicidio, víctimas de violencia, hombres, nueva versión).
-3. **Los datos propios del reporte de feminicidio deben caber en la tabla elegida:** canal, quién reporta, víctima si se conoce, fecha y lugar del hecho, descripción, alerta de niñas y niños, riesgo inmediato y observaciones.
+3. **Los datos propios del reporte de feminicidio deben caber en esa tabla:** canal, quién reporta, víctima si se conoce, fecha y lugar del hecho, descripción, alerta de niñas y niños, riesgo inmediato y observaciones.
 4. **El reporte puede descartarse con motivo.** Estado `por registrar → registrado | descartado` y motivo de descarte (Q-04).
 5. **El caso apunta al reporte.** Un reporte da, como mucho, un caso, y el caso guarda la referencia al reporte (también puede abrirse sin reporte previo).
 6. **Códigos.** El prototipo usa `REP-AAAA-NNNN`.
@@ -67,19 +69,39 @@ tabla de reportes aparte** para feminicidio.
 
 ## BD-02 · Tablas que se usan
 
-**Decisión.** El módulo usa estas tres tablas:
+**Decisión.** El módulo usa estas tablas, además de la de reportes (BD-01).
+
+### Propias del módulo
 
 | Tabla | Para qué (según el flujo del prototipo) |
 |---|---|
-| `feminicide_report` | Reporte: el aviso de un posible caso |
 | `feminicide_case` | Caso: la apertura y la vida del caso |
 | `feminicide_scheduled_contact` | Contactos programados a futuro (pestaña «Contactos») |
+| `feminicide_follow_up` | Seguimientos (el formulario repetitivo de cada llamada) |
+| `feminicide_barrier` | Barreras |
+| `feminicide_emergency_measure` | Medidas de emergencia |
+
+### Compartidas con el resto de la plataforma
+
+| Tabla | Para qué (según el flujo del prototipo) |
+|---|---|
+| `case_task` | Tareas del caso (pestaña «Tareas») |
+| `case_timeline_event` | Eventos del caso (pestaña «Timeline»). Se dijo «la misma tabla de case events»: se entiende que es la de eventos del timeline de los demás casos. **Por confirmar.** |
+
+Estas dos ya las usan otros casos de la plataforma. Los datos de feminicidio se guardarían junto a los demás.
+
+### Lo que se desprende de usar tablas compartidas (por confirmar)
+
+1. **Cómo se distinguen los casos de feminicidio** de los demás dentro de `case_task` y `case_timeline_event`.
+2. **El identificador del caso.** Estas dos tablas lo guardan como texto y no tienen un vínculo formal con ninguna tabla de caso. El caso de feminicidio tiene un identificador de otro tipo, así que se guardaría convertido a texto y la base no comprobaría que exista.
+3. **Las tareas ya están pensadas para colgar de barreras, medidas de emergencia y seguimientos.** Falta confirmar que esos vínculos apuntarán a las tablas `feminicide_*` y no a las de los otros casos.
+4. **La acción simbólica ya no tiene tabla propia** (BD-03). En el prototipo es una tarea por momento del caso. ¿Se guarda como tarea en `case_task`?
 
 ---
 
 ## BD-03 · Tablas que no se usan
 
-**Decisión.** Estas seis tablas **no se usan** en el módulo:
+**Decisión.** Estas siete tablas **no se usan** en el módulo:
 
 | Tabla | Lo que cubría según su nombre |
 |---|---|
@@ -87,8 +109,9 @@ tabla de reportes aparte** para feminicidio.
 | `feminicide_case_assignment` | Asignación del caso a un agente |
 | `feminicide_case_section` | Secciones del registro del caso |
 | `feminicide_section_change` | Historial de cambios por sección |
-| `feminicide_case_event` | Eventos del caso (timeline) |
+| `feminicide_case_event` | Eventos del caso (se usan los de la tabla compartida, BD-02) |
 | `feminicide_call` | Llamadas |
+| `feminicide_symbolic_action` | Acción simbólica |
 
 ### Preguntas que abre esta decisión (por confirmar)
 
@@ -100,18 +123,9 @@ El prototipo hace estas cosas y hoy no queda claro dónde se guardarían sin esa
 | 2 | Asignación del caso a un agente de familiares | ¿Basta con los datos de asignación del caso, o falta guardar el historial de asignaciones y reasignaciones? |
 | 3 | Registro del caso por secciones, con modo edición y fecha de cada edición | ¿Dónde viven las secciones y cómo se registra cuándo se editó cada una? |
 | 4 | Llamadas: resultado, resumen, una activa por caso, y su relación con los contactos programados | ¿Dónde se guardan las llamadas? |
-| 5 | Timeline del caso con el antes y el después de cada cambio | ¿De dónde sale el timeline? |
+| 5 | Acción simbólica por momento del caso | ¿Se guarda como tarea? (ver BD-02) |
 
 ---
-
-## Tablas aún sin decidir
-
-Las cuatro siguientes no se han mencionado todavía, así que no se asume nada sobre ellas:
-
-- `feminicide_follow_up` (seguimientos)
-- `feminicide_barrier` (barreras)
-- `feminicide_emergency_measure` (medidas de emergencia)
-- `feminicide_symbolic_action` (acción simbólica)
 
 ## Por confirmar (preguntas generales)
 
@@ -119,4 +133,5 @@ Las cuatro siguientes no se han mencionado todavía, así que no se asume nada s
 |---|---|
 | 1 | ¿Cómo se llama la tabla general de reportes y en qué esquema está? (BD-01) |
 | 2 | ¿Cómo distingue hoy los reportes de víctimas de violencia, de hombres y de la «nueva versión de reportes»? (BD-01) |
-| 3 | ¿`feminicide_report` es la tabla de reportes que se usará, o se migra a la general? (BD-01 y BD-02) |
+| 3 | ¿Confirmamos que `feminicide_report` no se usa y qué se hace con sus filas actuales? (BD-01) |
+| 4 | ¿La tabla de «case events» es `case_timeline_event`? (BD-02) |
