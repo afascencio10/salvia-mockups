@@ -15,25 +15,25 @@ producto y se van agregando aquí. Cuando haya varias decididas, de este registr
 
 | Código | Decisión | Estado |
 |---|---|---|
-| [BD-01](#bd-01--los-reportes-de-feminicidio-van-en-la-misma-tabla-de-reportes) | Los reportes de feminicidio van en la misma tabla de reportes de la plataforma (no en `feminicide_report`) | Decidida · **confirmar** lectura |
-| [BD-02](#bd-02--tablas-que-se-usan) | Tablas que se usan: 5 propias del módulo y 2 compartidas (`case_task` y la de eventos del caso) | Decidida |
-| [BD-03](#bd-03--tablas-que-no-se-usan) | Tablas que no se usan: validación, asignación, secciones, cambios de sección, eventos, llamadas y acción simbólica | Decidida |
+| [BD-01](#bd-01--los-reportes-de-feminicidio-se-guardan-en-victim_contact) | Los reportes de feminicidio se guardan en `victim_contact`, la misma tabla de los demás reportes (no en `feminicide_report`) | Decidida |
+| [BD-02](#bd-02--tablas-que-se-usan) | Tablas que se usan: 5 propias del módulo y 2 compartidas (`case_task` y `case_timeline_event`) | Decidida |
+| [BD-03](#bd-03--tablas-que-no-se-usan) | Tablas que no se usan: `feminicide_report` y otras siete propias del módulo | Decidida |
 
 ### Mapa de las tablas
 
-Las 13 tablas con «feminicide» en el nombre están en el esquema `salvia`. Las dos compartidas también.
+Todas están en el esquema `salvia`.
 
 | Tabla | Estado |
 |---|---|
-| Tabla general de reportes (por identificar) | **Se usa** para los reportes (BD-01) |
+| `victim_contact` (compartida) | **Se usa** para los reportes (BD-01) |
 | `feminicide_case` | **Se usa** (BD-02) |
 | `feminicide_scheduled_contact` | **Se usa** (BD-02) |
 | `feminicide_follow_up` | **Se usa** (BD-02) |
 | `feminicide_barrier` | **Se usa** (BD-02) |
 | `feminicide_emergency_measure` | **Se usa** (BD-02) |
 | `case_task` (compartida) | **Se usa** (BD-02) |
-| `case_timeline_event` (compartida, por confirmar que es esta) | **Se usa** (BD-02) |
-| `feminicide_report` | No se usa (BD-01, por confirmar) |
+| `case_timeline_event` (compartida) | **Se usa** para los eventos del caso (BD-02) |
+| `feminicide_report` | No se usa (BD-01 y BD-03) |
 | `feminicide_case_validation` | No se usa (BD-03) |
 | `feminicide_case_assignment` | No se usa (BD-03) |
 | `feminicide_case_section` | No se usa (BD-03) |
@@ -44,32 +44,30 @@ Las 13 tablas con «feminicide» en el nombre están en el esquema `salvia`. Las
 
 ---
 
-## BD-01 · Los reportes de feminicidio van en la misma tabla de reportes
+## BD-01 · Los reportes de feminicidio se guardan en `victim_contact`
 
-**Decisión.** Los reportes de feminicidio se guardan en **la misma tabla de reportes donde hoy están los demás**. Esa tabla
-ya recibe los reportes de víctimas de violencia y de hombres, y todo lo de la nueva versión de reportes. **No se crea una
-tabla de reportes aparte** para feminicidio.
+**Decisión.** Los reportes de feminicidio se guardan en **`victim_contact`**, la misma tabla donde hoy están los reportes de
+víctimas de violencia y de hombres, y todo lo de la nueva versión de reportes. **No se crea una tabla de reportes aparte**
+y **no se usa `feminicide_report`**.
 
 **Qué cubre.** Solo el **reporte** (el aviso de un posible caso, N-02).
 
-> **Por confirmar.** Primero se eligió `feminicide_report` y después se pidió «hacer lo que dije antes en cuanto a dónde
-> guardar los reportes». Se entiende que **vale esta decisión (tabla general)** y que `feminicide_report`, que es solo de
-> feminicidio, **no se usa**. Falta confirmarlo, y decidir qué pasa con las filas que esa tabla ya tiene.
-
 ### Lo que se desprende de la decisión (por confirmar)
 
-1. **Un solo lugar para todos los reportes.** La bandeja «Reportes de feminicidio» sería una vista filtrada de la tabla de reportes.
-2. **Hay que poder distinguir el tipo de reporte** (feminicidio, víctimas de violencia, hombres, nueva versión).
-3. **Los datos propios del reporte de feminicidio deben caber en esa tabla:** canal, quién reporta, víctima si se conoce, fecha y lugar del hecho, descripción, alerta de niñas y niños, riesgo inmediato y observaciones.
-4. **El reporte puede descartarse con motivo.** Estado `por registrar → registrado | descartado` y motivo de descarte (Q-04).
-5. **El caso apunta al reporte.** Un reporte da, como mucho, un caso, y el caso guarda la referencia al reporte (también puede abrirse sin reporte previo).
-6. **Códigos.** El prototipo usa `REP-AAAA-NNNN`.
+1. **`victim_contact` es el encabezado del reporte.** Guarda el código, el estado, el agente, el equipo, el cierre con motivo, el radicado y el rol de quien reporta. El detalle del reporte vive en las tablas de formularios del contacto (`victim_contact_form1`, `victim_contact_form2` y `victim_contact_form2_v2`). Falta confirmar cuál es la «nueva versión».
+2. **Los datos propios del reporte de feminicidio** (canal, quién reporta, víctima si se conoce, fecha y lugar del hecho, descripción, alerta de niñas y niños, riesgo inmediato y observaciones) **no están todos en `victim_contact`.** ¿Dónde se guardan? ¿En los formularios del contacto, en campos nuevos, o en ambos?
+3. **Hay que poder distinguir el tipo de reporte** (feminicidio, víctimas de violencia, hombres, nueva versión). ¿Cómo se hace hoy?
+4. **Estados y descarte.** El prototipo usa `por registrar → registrado | descartado`, con motivo de descarte (Q-04). `victim_contact` tiene su propio estado y un cierre con motivo. ¿Se usan para descartar un reporte de feminicidio?
+5. **El caso apunta al reporte.** Un reporte da, como mucho, un caso (también puede abrirse sin reporte previo). El caso de feminicidio guarda hoy la referencia al reporte con un identificador de otro tipo que el de `victim_contact`. ¿Con cuál identificador se referencia, el número o el código?
+6. **Eventos del reporte.** La tabla de eventos del caso ya tiene un campo para el contacto, así que los eventos de un reporte podrían guardarse ahí (BD-02).
+7. **Códigos.** El prototipo usa `REP-AAAA-NNNN`. ¿Se conserva ese formato o se usa el código de `victim_contact`?
+8. **Las filas de `feminicide_report`.** La tabla tiene datos que parecen de prueba. ¿Se migran a `victim_contact` o se descartan?
 
 ---
 
 ## BD-02 · Tablas que se usan
 
-**Decisión.** El módulo usa estas tablas, además de la de reportes (BD-01).
+**Decisión.** El módulo usa estas tablas, además de `victim_contact` para los reportes (BD-01).
 
 ### Propias del módulo
 
@@ -86,7 +84,7 @@ tabla de reportes aparte** para feminicidio.
 | Tabla | Para qué (según el flujo del prototipo) |
 |---|---|
 | `case_task` | Tareas del caso (pestaña «Tareas») |
-| `case_timeline_event` | Eventos del caso (pestaña «Timeline»). Se dijo «la misma tabla de case events»: se entiende que es la de eventos del timeline de los demás casos. **Por confirmar.** |
+| `case_timeline_event` | **Eventos del caso** (pestaña «Timeline»). Es la misma tabla que usan los demás casos. Decidido: los eventos del caso de feminicidio se guardan aquí, no en `feminicide_case_event`. |
 
 Estas dos ya las usan otros casos de la plataforma. Los datos de feminicidio se guardarían junto a los demás.
 
@@ -96,20 +94,22 @@ Estas dos ya las usan otros casos de la plataforma. Los datos de feminicidio se 
 2. **El identificador del caso.** Estas dos tablas lo guardan como texto y no tienen un vínculo formal con ninguna tabla de caso. El caso de feminicidio tiene un identificador de otro tipo, así que se guardaría convertido a texto y la base no comprobaría que exista.
 3. **Las tareas ya están pensadas para colgar de barreras, medidas de emergencia y seguimientos.** Falta confirmar que esos vínculos apuntarán a las tablas `feminicide_*` y no a las de los otros casos.
 4. **La acción simbólica ya no tiene tabla propia** (BD-03). En el prototipo es una tarea por momento del caso. ¿Se guarda como tarea en `case_task`?
+5. **Los 27 tipos de evento del prototipo** (9 categorías) tienen que encajar en el tipo y la categoría de `case_timeline_event`. En el prototipo cada evento guarda además el antes y el después de cada cambio. ¿Dónde se guarda eso?
 
 ---
 
 ## BD-03 · Tablas que no se usan
 
-**Decisión.** Estas siete tablas **no se usan** en el módulo:
+**Decisión.** Estas ocho tablas **no se usan** en el módulo:
 
 | Tabla | Lo que cubría según su nombre |
 |---|---|
+| `feminicide_report` | Reporte (ahora en `victim_contact`, BD-01) |
 | `feminicide_case_validation` | Validación de la supervisión |
 | `feminicide_case_assignment` | Asignación del caso a un agente |
 | `feminicide_case_section` | Secciones del registro del caso |
 | `feminicide_section_change` | Historial de cambios por sección |
-| `feminicide_case_event` | Eventos del caso (se usan los de la tabla compartida, BD-02) |
+| `feminicide_case_event` | Eventos del caso (ahora en `case_timeline_event`, BD-02) |
 | `feminicide_call` | Llamadas |
 | `feminicide_symbolic_action` | Acción simbólica |
 
@@ -131,7 +131,6 @@ El prototipo hace estas cosas y hoy no queda claro dónde se guardarían sin esa
 
 | # | Pregunta |
 |---|---|
-| 1 | ¿Cómo se llama la tabla general de reportes y en qué esquema está? (BD-01) |
-| 2 | ¿Cómo distingue hoy los reportes de víctimas de violencia, de hombres y de la «nueva versión de reportes»? (BD-01) |
-| 3 | ¿Confirmamos que `feminicide_report` no se usa y qué se hace con sus filas actuales? (BD-01) |
-| 4 | ¿La tabla de «case events» es `case_timeline_event`? (BD-02) |
+| 1 | ¿Cómo distingue hoy `victim_contact` los reportes de víctimas de violencia, de hombres y de la «nueva versión de reportes»? (BD-01) |
+| 2 | ¿Qué se hace con las filas actuales de `feminicide_report`? (BD-01) |
+| 3 | ¿Cómo se distinguen los casos de feminicidio dentro de `case_task` y `case_timeline_event`? (BD-02) |
